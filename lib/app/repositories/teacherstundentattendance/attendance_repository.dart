@@ -4,40 +4,14 @@ import 'package:my_new_app/app/services/api_service.dart';
 import 'package:my_new_app/app/services/endpoints.dart';
 
 class AttendanceRepository {
-  /// Get Classroom Context
-  Future<Response?> getAttendanceContext({
-    required String classroomId,
-    required String teacherId,
-  }) async {
-    final response = await ApiService.get(
-      "${EndPoints.classroomdetails}$classroomId",
-      queryParameters: {
-        "teacherId": teacherId,
-      },
-    );
-
-    return response as Response?;
-  }
-
-  /// Get Students
-  Future<Response?> getAttendanceStudents({
-    required String classroomId,
-  }) async {
-    final response = await ApiService.get(
-      "${EndPoints.classroomstudentsdetails}$classroomId",
-    );
-
-    return response as Response?;
-  }
-
   Future<Response?> checkInStaffAttendance({
-    required String classroomId,
+    required String qrData,
     required String requestId,
   }) async {
     final response = await ApiService.post(
       EndPoints.staffAttendanceCheckIn,
       {
-        "classroomId": classroomId,
+        "qrData": qrData,
         "requestId": requestId,
       },
     );
@@ -73,21 +47,6 @@ class AttendanceRepository {
         "requestId": requestId,
         "timetableScheduleItemId": timetableScheduleItemId,
         "students": students,
-      },
-    );
-
-    return response as Response?;
-  }
-
-  Future<Response?> recordStaffQrScan({
-    required String classroomId,
-    required String staffId,
-  }) async {
-    final response = await ApiService.post(
-      EndPoints.staffPeriodAttendanceQrScan,
-      {
-        "classroomId": classroomId,
-        "staffId": staffId,
       },
     );
 

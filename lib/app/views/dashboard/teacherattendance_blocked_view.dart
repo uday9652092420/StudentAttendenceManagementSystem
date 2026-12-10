@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:my_new_app/app/controllers/dashboard/dashboard_controller.dart';
 import 'package:my_new_app/app/custome_widgets/app_language_switcher.dart';
-import 'package:my_new_app/app/routes/app_routes.dart';
 
 class TeacherAttendanceBlockedView extends StatelessWidget {
   const TeacherAttendanceBlockedView({super.key});
@@ -30,10 +29,16 @@ class TeacherAttendanceBlockedView extends StatelessWidget {
         ? Map<String, dynamic>.from(response["data"] as Map)
         : response;
     final arguments = Get.arguments;
-    final classroomId =
-        arguments is Map ? arguments["classroomId"]?.toString() ?? "" : "";
-    final message = _value(response, ["message"]) ??
+    final qrData =
+        arguments is Map ? arguments["qrData"]?.toString() ?? "" : "";
+    final code = _value(response, ["code"]) ?? _value(data, ["code"]);
+    final backendMessage =
+        _value(response, ["message"]) ?? _value(data, ["message"]);
+    const fallbackMessage =
         "The previous teacher has not checked out of this classroom.";
+    final message = code == null
+        ? backendMessage ?? fallbackMessage
+        : "$code: ${backendMessage ?? fallbackMessage}";
     final teacherName = _value(data, ["teacherName", "staffName"]);
     final className = _value(data, ["className", "classroomName"]);
     final reviewRequired =
@@ -84,13 +89,13 @@ class TeacherAttendanceBlockedView extends StatelessWidget {
           SizedBox(
             height: 52,
             child: ElevatedButton(
-              onPressed: classroomId.isEmpty
+              onPressed: qrData.isEmpty
                   ? null
                   : () async {
                       if (Get.isRegistered<DashboardController>()) {
                         final dashboard = Get.find<DashboardController>();
                         Get.back();
-                        await dashboard.retryCheckIn(classroomId);
+                        await dashboard.retryCheckIn(qrData);
                       }
                     },
               style: ElevatedButton.styleFrom(

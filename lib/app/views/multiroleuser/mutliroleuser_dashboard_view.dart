@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:my_new_app/app/controllers/auth/login_controller.dart';
 import 'package:my_new_app/app/custome_widgets/app_language_switcher.dart';
 import 'package:my_new_app/app/helpers/flutter_toast.dart';
 import 'package:my_new_app/app/helpers/shared_preferences.dart';
@@ -15,16 +16,32 @@ class MultiRoleUserDashboardView extends StatefulWidget {
 
 class _MultiRoleUserDashboardViewState
     extends State<MultiRoleUserDashboardView> {
-  String? selectedRoleName;
+  String? selectedRole;
   List<String> _roleNames = [];
+  List<Map<String, dynamic>> _availableRoles = [];
 
   @override
   void initState() {
     super.initState();
+    _availableRoles = _readAvailableRoles(Get.arguments);
     _roleNames = _readRoleNames(Get.arguments);
-    if (_roleNames.isEmpty) {
+    if (_availableRoles.isEmpty && _roleNames.isEmpty) {
       _loadSavedRoleNames();
     }
+  }
+
+  List<Map<String, dynamic>> _readAvailableRoles(dynamic arguments) {
+    final dynamic roles = arguments is Map ? arguments["availableRoles"] : null;
+    if (roles is! List) return [];
+    return roles
+        .whereType<Map>()
+        .map((role) => Map<String, dynamic>.from(role))
+        .where((role) =>
+            role["id"] != null &&
+            role["id"].toString().trim().isNotEmpty &&
+            role["name"] != null &&
+            role["name"].toString().trim().isNotEmpty)
+        .toList();
   }
 
   List<String> _readRoleNames(dynamic arguments) {
@@ -54,10 +71,33 @@ class _MultiRoleUserDashboardViewState
   }
 
   Future<void> accessSelectedModule() async {
+    if (_availableRoles.isNotEmpty) {
+      Map<String, dynamic>? selected;
+      for (final role in _availableRoles) {
+        if (role["id"].toString() == selectedRole) {
+          selected = role;
+          break;
+        }
+      }
+      if (selected == null) {
+        errorToast("Please select a role.".tr);
+        return;
+      }
+      if (!Get.isRegistered<LoginController>()) {
+        errorToast("Please sign in again to select a role.".tr);
+        return;
+      }
+      await Get.find<LoginController>().selectRole(
+        selected["id"].toString(),
+        selected["name"].toString(),
+      );
+      return;
+    }
+
     final modules = availableModules;
     _RoleModule? selectedModule;
     for (final module in modules) {
-      if (module.roleName == selectedRoleName) {
+      if (module.roleName == selectedRole) {
         selectedModule = module;
         break;
       }
@@ -74,6 +114,7 @@ class _MultiRoleUserDashboardViewState
   @override
   Widget build(BuildContext context) {
     final modules = availableModules;
+    final apiRoles = _availableRoles;
     final arguments = Get.arguments;
     final fullName =
         arguments is Map ? arguments["fullName"]?.toString() ?? "" : "";
@@ -84,7 +125,9 @@ class _MultiRoleUserDashboardViewState
         centerTitle: true,
         backgroundColor: Colors.blue,
         title: Text(
-          "Multi Role User Dashboard".tr,
+          (apiRoles.isNotEmpty
+              ? "Choose your role".tr
+              : "Multi Role User Dashboard".tr),
           style: const TextStyle(
             fontWeight: FontWeight.bold,
             color: Colors.white,
@@ -119,19 +162,25 @@ class _MultiRoleUserDashboardViewState
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    "Select the module you want to access.".tr,
+                    (apiRoles.isNotEmpty
+                        ? "Select the role you want to use.".tr
+                        : "Select the module you want to access.".tr),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.grey.shade700),
                   ),
                   const SizedBox(height: 32),
                   DropdownButtonFormField<String>(
-                    initialValue: modules.any(
-                      (module) => module.roleName == selectedRoleName,
+                    initialValue: apiRoles.any(
+                      (role) => role["id"].toString() == selectedRole,
                     )
-                        ? selectedRoleName
-                        : null,
+                        ? selectedRole
+                        : modules.any(
+                            (module) => module.roleName == selectedRole,
+                          )
+                            ? selectedRole
+                            : null,
                     decoration: InputDecoration(
-                      labelText: "Module".tr,
+                      labelText: (apiRoles.isNotEmpty ? "Role" : "Module").tr,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -139,25 +188,36 @@ class _MultiRoleUserDashboardViewState
                       fillColor: Colors.white,
                     ),
                     hint: Text("Select a module".tr),
-                    items: modules
-                        .map(
-                          (module) => DropdownMenuItem<String>(
-                            value: module.roleName,
-                            child: Text(module.roleName.tr),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: modules.isEmpty
+                    items: apiRoles.isNotEmpty
+                        ? apiRoles
+                            .map(
+                              (role) => DropdownMenuItem<String>(
+                                value: role["id"].toString(),
+                                child: Text(role["name"].toString().tr),
+                              ),
+                            )
+                            .toList()
+                        : modules
+                            .map(
+                              (module) => DropdownMenuItem<String>(
+                                value: module.roleName,
+                                child: Text(module.roleName.tr),
+                              ),
+                            )
+                            .toList(),
+                    onChanged: apiRoles.isEmpty && modules.isEmpty
                         ? null
                         : (value) => setState(() {
-                              selectedRoleName = value;
+                              selectedRole = value;
                             }),
                   ),
                   const SizedBox(height: 20),
                   SizedBox(
                     height: 52,
                     child: ElevatedButton(
-                      onPressed: modules.isEmpty ? null : accessSelectedModule,
+                      onPressed: apiRoles.isEmpty && modules.isEmpty
+                          ? null
+                          : accessSelectedModule,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.blue,
                         foregroundColor: Colors.white,
@@ -166,7 +226,9 @@ class _MultiRoleUserDashboardViewState
                         ),
                       ),
                       child: Text(
-                        "Access Module".tr,
+                        (apiRoles.isNotEmpty
+                            ? "Continue".tr
+                            : "Access Module".tr),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -174,7 +236,7 @@ class _MultiRoleUserDashboardViewState
                       ),
                     ),
                   ),
-                  if (modules.isEmpty) ...[
+                  if (apiRoles.isEmpty && modules.isEmpty) ...[
                     const SizedBox(height: 16),
                     Text(
                       "No supported modules were found for this account.".tr,
@@ -236,8 +298,7 @@ class _RoleModule {
         route: Routes.kitchenDashboard,
       );
     }
-    if (normalizedRole.contains("masjid") &&
-        normalizedRole.contains("incharge")) {
+    if (normalizedRole.contains("masjid")) {
       return _RoleModule(
         roleName: roleName,
         route: Routes.masjidDashboard,

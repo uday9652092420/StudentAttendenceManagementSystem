@@ -16,10 +16,9 @@ class DashboardController extends GetxController {
   String? _pendingCheckInRequestId;
   bool _isCheckingIn = false;
 
-  String _getCheckInRequestId(String classroomId) {
-    if (_pendingCheckInQrCode != classroomId ||
-        _pendingCheckInRequestId == null) {
-      _pendingCheckInQrCode = classroomId;
+  String _getCheckInRequestId(String qrData) {
+    if (_pendingCheckInQrCode != qrData || _pendingCheckInRequestId == null) {
+      _pendingCheckInQrCode = qrData;
       _pendingCheckInRequestId =
           "checkin-${DateTime.now().microsecondsSinceEpoch}";
     }
@@ -27,23 +26,59 @@ class DashboardController extends GetxController {
     return _pendingCheckInRequestId!;
   }
 
-  Future<void> retryCheckIn(String classroomId) async {
-    final normalizedClassroomId = classroomId.trim();
-    if (normalizedClassroomId.isEmpty) {
-      errorToast("Classroom information is missing.".tr);
+  Future<void> retryCheckIn(String qrData) async {
+    final normalizedQrData = qrData.trim();
+    if (normalizedQrData.isEmpty) {
+      errorToast("Classroom QR information is missing.".tr);
       return;
     }
-    _pendingCheckInQrCode = normalizedClassroomId;
+    _pendingCheckInQrCode = normalizedQrData;
     _pendingCheckInRequestId = null;
-    await handleScannedData(jsonEncode({"id": normalizedClassroomId}));
+    await handleScannedData(normalizedQrData);
+  }
+
+  String? _readBackendCode(dynamic body) {
+    if (body is Map) {
+      final code = body["code"];
+      if (code != null && code.toString().trim().isNotEmpty) {
+        return code.toString().trim();
+      }
+      for (final key in ["data", "errors"]) {
+        final nestedCode = _readBackendCode(body[key]);
+        if (nestedCode != null) return nestedCode;
+      }
+    }
+    return null;
   }
 
   String _readBackendMessage(dynamic body, String fallback) {
+    final code = _readBackendCode(body);
+    const codeMessages = {
+      "STAFF_LINK_NOT_FOUND":
+          "This user is not linked to an active teacher. Contact your administrator.",
+      "PUBLISHED_PERIOD_NOT_FOUND":
+          "No published timetable period is active right now.",
+      "TEACHER_NOT_ASSIGNED":
+          "You are not assigned to the active timetable period.",
+      "PERIOD_ENDED": "The active period has ended. The QR scan was too late.",
+      "CLASSROOM_SESSION_OPEN":
+          "The previous teacher has not checked out of this classroom.",
+    };
+    if (code != null && codeMessages.containsKey(code)) {
+      return "$code: ${codeMessages[code]}";
+    }
+
     if (body is String && body.trim().isNotEmpty) {
       return body.trim();
     }
 
     if (body is Map) {
+      if (code != null) {
+        final codeMessage = body["message"] ?? body["error"] ?? body["detail"];
+        return codeMessage == null || codeMessage.toString().trim().isEmpty
+            ? code
+            : "$code: ${codeMessage.toString()}";
+      }
       for (final key in ["message", "error", "detail"]) {
         final message = body[key];
         if (message is String && message.trim().isNotEmpty) {
@@ -90,41 +125,15 @@ class DashboardController extends GetxController {
                   ?.toString() ??
               "";
 
-      if (classroomId.isEmpty) {
-        errorToast("Invalid QR Code".tr);
-        return;
-      }
-
-      final String roleName =
-          await SharedPrefsHelper.getString("roleName") ?? "";
-
-      final String staffId = await SharedPrefsHelper.getString("staffId") ?? "";
-
+      final String roleName = await SharedPrefsHelper.getString("roleName");
       final role = roleName.toLowerCase();
 
-      /// -------------------------------
-      /// Teacher Flow
-      /// -------------------------------
       if (role.contains("teacher") || role.contains("lecturer")) {
-        if (staffId.isEmpty) {
-          errorToast("Teacher information not found.".tr);
-          return;
-        }
-        await _checkInTeacher(classroomId);
+        await _checkInTeacher(qrData, classroomId);
         return;
       }
 
-      /// -------------------------------
-      /// Other Roles
-      /// -------------------------------
-      successToast("Successfully Scanned".tr);
-
-      Get.toNamed(
-        Routes.studentAttendance,
-        arguments: {
-          "classroomId": classroomId,
-        },
-      );
+      errorToast("A teacher or lecturer role is required for attendance.".tr);
     } catch (e) {
       print("QR ERROR => $e");
       errorToast("Invalid QR Code".tr);
@@ -133,20 +142,22 @@ class DashboardController extends GetxController {
     }
   }
 
-  Future<void> _checkInTeacher(String classroomId) async {
-    final requestId = _getCheckInRequestId(classroomId);
+  Future<void> _checkInTeacher(String qrData, String classroomId) async {
+    final requestId = _getCheckInRequestId(qrData);
     try {
       final checkInResponse = await repository.checkInStaffAttendance(
-        classroomId: classroomId,
+        qrData: qrData,
         requestId: requestId,
       );
       final checkInBody = checkInResponse?.data;
 
       if (checkInResponse?.statusCode == 409 &&
-          checkInBody is Map &&
-          checkInBody["code"] == "CLASSROOM_SESSION_OPEN") {
+          _readBackendCode(checkInBody) == "CLASSROOM_SESSION_OPEN") {
         _openBlockedCheckIn(
-            classroomId, Map<String, dynamic>.from(checkInBody));
+          qrData,
+          classroomId,
+          Map<String, dynamic>.from(checkInBody as Map),
+        );
         return;
       }
       if (checkInResponse == null ||
@@ -154,26 +165,49 @@ class DashboardController extends GetxController {
           checkInResponse.statusCode! < 200 ||
           checkInResponse.statusCode! >= 300 ||
           checkInBody is! Map ||
-          checkInBody["success"] != true) {
+          checkInBody["success"] == false) {
         errorToast(
           _readBackendMessage(checkInBody, "Unable to record teacher check-in"),
         );
         return;
       }
 
-      final session = _unwrapMap(checkInBody["data"]);
+      final session = _unwrapMap(checkInBody["data"] ?? checkInBody);
       final sessionId = session["sessionId"]?.toString() ?? "";
       if (sessionId.isEmpty) {
         errorToast("Check-in response did not include a session ID.".tr);
         return;
       }
 
+      final currentResponse = await repository.getCurrentStaffAttendanceSession(
+        rethrowErrors: true,
+      );
+      final currentBody = currentResponse?.data;
+      if (currentResponse?.statusCode != 200 ||
+          (currentBody is Map && currentBody["success"] == false)) {
+        errorToast(
+          _readBackendMessage(
+            currentBody,
+            "Unable to load the current attendance session.",
+          ),
+        );
+        return;
+      }
+      final currentSession = _unwrapMap(currentBody);
+      final activeSessionId =
+          currentSession["sessionId"]?.toString().trim() ?? "";
+      if (activeSessionId.isNotEmpty) {
+        session.addAll(currentSession);
+      }
+      final resolvedSessionId =
+          activeSessionId.isNotEmpty ? activeSessionId : sessionId;
+
       final alreadyCheckedIn = session["alreadyCheckedIn"] == true;
       final missingCheckout = session["missingCheckout"] == true;
       final restoreSession = alreadyCheckedIn || missingCheckout;
       final studentsResponse =
           await repository.getStaffAttendanceSessionStudents(
-        sessionId: sessionId,
+        sessionId: resolvedSessionId,
       );
       final sessionStudentsBody = studentsResponse?.data;
       if (studentsResponse?.statusCode != 200 ||
@@ -208,7 +242,7 @@ class DashboardController extends GetxController {
             : Routes.studentAttendance,
         arguments: {
           "classroomId": classroomId,
-          "sessionId": sessionId,
+          "sessionId": resolvedSessionId,
           "timetableScheduleItemId": scheduleItemId,
           "missingCheckout": missingCheckout,
           "studentAttendanceSaved": studentAttendanceSaved,
@@ -220,9 +254,12 @@ class DashboardController extends GetxController {
     } on dio.DioException catch (error) {
       final errorBody = error.response?.data;
       if (error.response?.statusCode == 409 &&
-          errorBody is Map &&
-          errorBody["code"] == "CLASSROOM_SESSION_OPEN") {
-        _openBlockedCheckIn(classroomId, Map<String, dynamic>.from(errorBody));
+          _readBackendCode(errorBody) == "CLASSROOM_SESSION_OPEN") {
+        _openBlockedCheckIn(
+          qrData,
+          classroomId,
+          Map<String, dynamic>.from(errorBody as Map),
+        );
         return;
       }
       errorToast(
@@ -290,8 +327,9 @@ class DashboardController extends GetxController {
                 period["status"]?.toString().toUpperCase() == "ACTIVE")) {
           final id = period["timetableScheduleItemId"] ??
               period["timetable_schedule_item_id"];
-          if (id != null && id.toString().trim().isNotEmpty)
+          if (id != null && id.toString().trim().isNotEmpty) {
             return id.toString();
+          }
         }
       }
     }
@@ -299,14 +337,19 @@ class DashboardController extends GetxController {
   }
 
   void _openBlockedCheckIn(
+    String qrData,
     String classroomId,
     Map<String, dynamic> response,
   ) {
+    final details = Map<String, dynamic>.from(response);
+    final code = _readBackendCode(details);
+    if (code != null) details.putIfAbsent("code", () => code);
     Get.toNamed(
       Routes.staffAttendanceBlocked,
       arguments: {
         "classroomId": classroomId,
-        "response": response,
+        "qrData": qrData,
+        "response": details,
       },
     );
   }

@@ -3,9 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:my_new_app/app/helpers/flutter_toast.dart';
-import 'package:my_new_app/app/models/dashboard/class_details_model.dart';
 import 'package:my_new_app/app/models/dashboard/student_model.dart';
-import 'package:my_new_app/app/helpers/shared_preferences.dart';
 import 'package:my_new_app/app/repositories/teacherstundentattendance/attendance_repository.dart';
 import 'package:my_new_app/app/routes/app_routes.dart';
 import 'package:my_new_app/app/services/endpoints.dart';
@@ -19,8 +17,6 @@ class AttendanceController extends GetxController {
   final AttendanceRepository repository = AttendanceRepository();
 
   /// CLASS DETAILS
-  Rxn<ClassDetailsModel> classDetails = Rxn<ClassDetailsModel>();
-
   RxString classId = "".obs;
   RxString classroomId = "".obs;
   RxString sessionId = "".obs;
@@ -79,116 +75,14 @@ class AttendanceController extends GetxController {
 
   Future<void> loadAttendanceData(String classroomId) async {
     this.classroomId.value = classroomId;
-    if (sessionId.value.isNotEmpty) {
-      await _loadSessionAttendanceData();
-      return;
-    }
-
-    final teacherId = await SharedPrefsHelper.getString("staffId");
-
-    if (teacherId.isEmpty) {
-      errorToast("Teacher information not found.".tr);
-      return;
-    }
-
-    try {
-      isLoading.value = true;
-
-      final contextResponse = await repository.getAttendanceContext(
-        classroomId: classroomId,
-        teacherId: teacherId,
-      );
-      print("STATUS = ${contextResponse?.statusCode}");
-      print("BODY = ${contextResponse?.data}");
-
-      if (contextResponse != null && contextResponse.statusCode == 200) {
-        final data = contextResponse.data;
-
-        if (data["success"] == true) {
-          classId.value = data["classId"] ?? "";
-
-          periodId.value = data["subjectId"] ?? "";
-
-          courseController.text = data["courseName"] ?? "";
-
-          classController.text = data["className"] ?? "";
-
-          courseId.value = data["courseId"] ?? "";
-
-          timetableScheduleItemId.value =
-              data["timetableScheduleItemId"]?.toString() ??
-                  timetableScheduleItemId.value;
-
-          academicYear.value = data["academicYear"] ?? "";
-
-          locked.value = data["locked"] ?? false;
-
-          period.value = "Period ${data["periodNumber"]}";
-          periodController.text =
-              "Period ${data["periodNumber"]} • ${data["subjectName"]}";
-        } else {
-          courseController.clear();
-
-          classController.clear();
-
-          periodController.clear();
-
-          courseController.clear();
-          classController.clear();
-          periodController.clear();
-
-          students.clear();
-
-          presentCount.value = 0;
-          absentCount.value = 0;
-          sickCount.value = 0;
-          lateCount.value = 0;
-          totalStudents.value = 0;
-
-          errorToast(data["message"]);
-
-          return;
-        }
-      }
-
-      //-------------------------------
-      // Students API
-      //-------------------------------
-
-      final studentResponse = await repository.getAttendanceStudents(
-        classroomId: classroomId,
-      );
-      print(studentResponse?.statusCode);
-      print(studentResponse?.data);
-
-      if (studentResponse != null && studentResponse.statusCode == 200) {
-        final List studentList = studentResponse.data as List;
-
-        // Sort by the name currently shown in the selected language.
-        studentList.sort(
-          (a, b) => _studentNameForCurrentLocale(a)
-              .toLowerCase()
-              .compareTo(_studentNameForCurrentLocale(b).toLowerCase()),
-        );
-
-        students.assignAll(
-          studentList.map((row) {
-            final student =
-                StudentModel.fromJson(Map<String, dynamic>.from(row as Map));
-            student.status = normalizeStatus(student.status);
-            return student;
-          }).toList(),
-        );
-
-        calculateCounts();
-      }
-    } catch (e) {
+    if (sessionId.value.isEmpty) {
       errorToast(
-        e.toString(),
-      );
-    } finally {
-      isLoading.value = false;
+          "Attendance session not found. Please scan the classroom QR again."
+              .tr);
+      return;
     }
+
+    await _loadSessionAttendanceData();
   }
 
   Future<void> _loadSessionAttendanceData() async {

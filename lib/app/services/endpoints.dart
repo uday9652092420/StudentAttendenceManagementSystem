@@ -8,14 +8,11 @@ class EndPoints {
   // Create Movement
   static const saveMovement = 'hostel-in-out-movements';
 
+  // Warden attendance
+  static const saveAttendance = "attendance/periodwise";
+
   // Get/Update Movement
   static const updateMovement = 'hostel-in-out-movements';
-
-  // Teacher Attendance
-  static const classroomdetails = "attendance/periodwise/context/";
-  static const classroomstudentsdetails = "attendance/periodwise/students/";
-  static const saveAttendance = "attendance/periodwise";
-  static const staffPeriodAttendanceQrScan = "staff-period-attendance/qr-scan";
 
   // Hostel
   static const hostelblocksstructure = "hostel-rooms/blocks-structure";
