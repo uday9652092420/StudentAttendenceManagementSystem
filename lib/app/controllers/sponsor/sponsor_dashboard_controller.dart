@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:my_new_app/app/helpers/flutter_toast.dart';
+import 'package:my_new_app/app/helpers/shared_preferences.dart';
 import 'package:my_new_app/app/models/sponsor/sponsor_dashboard_response.dart';
 import 'package:my_new_app/app/models/sponsor/sponsor_student_model.dart';
 import 'package:my_new_app/app/repositories/sponsor/sponsordashboardrepository.dart';
@@ -107,6 +108,7 @@ class SponsorDashboardController extends GetxController {
     );
 
     if (result == true) {
+      await SharedPrefsHelper.clearAuthState();
       Get.offAllNamed(Routes.login);
     }
   }

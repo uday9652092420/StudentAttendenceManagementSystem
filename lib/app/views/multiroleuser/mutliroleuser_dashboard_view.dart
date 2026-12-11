@@ -18,6 +18,7 @@ class _MultiRoleUserDashboardViewState
     extends State<MultiRoleUserDashboardView> {
   String? selectedRole;
   List<String> _roleNames = [];
+  List<String> _permittedMenuCodes = [];
   List<Map<String, dynamic>> _availableRoles = [];
 
   @override
@@ -25,8 +26,9 @@ class _MultiRoleUserDashboardViewState
     super.initState();
     _availableRoles = _readAvailableRoles(Get.arguments);
     _roleNames = _readRoleNames(Get.arguments);
+    _permittedMenuCodes = _readPermittedMenuCodes(Get.arguments);
     if (_availableRoles.isEmpty && _roleNames.isEmpty) {
-      _loadSavedRoleNames();
+      _loadSavedModules();
     }
   }
 
@@ -53,19 +55,35 @@ class _MultiRoleUserDashboardViewState
         .toList();
   }
 
-  Future<void> _loadSavedRoleNames() async {
+  List<String> _readPermittedMenuCodes(dynamic arguments) {
+    final dynamic codes =
+        arguments is Map ? arguments["permittedMenuCodes"] : null;
+    if (codes is! List) return [];
+    return codes
+        .map((value) => value?.toString().trim() ?? "")
+        .where((value) => value.isNotEmpty)
+        .toList();
+  }
+
+  Future<void> _loadSavedModules() async {
     final roleNames = await SharedPrefsHelper.getList("roleNames");
-    if (!mounted || roleNames.isEmpty) return;
+    final menuCodes =
+        await SharedPrefsHelper.getList("permittedMenuCodes");
+    if (!mounted || (roleNames.isEmpty && menuCodes.isEmpty)) return;
     setState(() {
       _roleNames = roleNames;
+      _permittedMenuCodes = menuCodes;
     });
   }
 
   List<_RoleModule> get availableModules {
     final modules = <_RoleModule>[];
-    for (final roleName in _roleNames) {
-      final module = _RoleModule.fromRoleName(roleName);
-      if (module != null) modules.add(module);
+    for (final code in _permittedMenuCodes) {
+      final module = _RoleModule.fromMenuCode(code);
+      if (module != null && !modules.any((existing) =>
+          existing.route == module.route)) {
+        modules.add(module);
+      }
     }
     return modules;
   }
@@ -263,50 +281,40 @@ class _RoleModule {
   final String roleName;
   final String route;
 
-  static _RoleModule? fromRoleName(String roleName) {
-    final normalizedRole =
-        roleName.toLowerCase().replaceAll(RegExp(r"[^a-z0-9]"), "");
-    if (normalizedRole.contains("security") ||
-        normalizedRole.contains("guard")) {
-      return _RoleModule(
-        roleName: roleName,
-        route: Routes.securityDashboard,
-      );
-    }
-    if (normalizedRole.contains("warden")) {
-      return _RoleModule(
-        roleName: roleName,
-        route: Routes.WARDEN_ATTENDANCE,
-      );
-    }
-    if (normalizedRole.contains("teacher") ||
-        normalizedRole.contains("lecturer")) {
-      return _RoleModule(
-        roleName: roleName,
-        route: Routes.dashboard,
-      );
-    }
-    if (normalizedRole.contains("student")) {
-      return _RoleModule(
-        roleName: roleName,
-        route: Routes.dashboard,
-      );
-    }
-    if (normalizedRole.contains("kitchen")) {
-      return _RoleModule(
-        roleName: roleName,
+  static _RoleModule? fromMenuCode(String menuCode) {
+    if (menuCode == "MN09008" || menuCode == "MN06008") {
+      return const _RoleModule(
+        roleName: "Kitchen",
         route: Routes.kitchenDashboard,
       );
     }
-    if (normalizedRole.contains("masjid")) {
-      return _RoleModule(
-        roleName: roleName,
+    if (menuCode == "MN06009") {
+      return const _RoleModule(
+        roleName: "Masjid",
         route: Routes.masjidDashboard,
       );
     }
-    if (normalizedRole.contains("sponsor")) {
-      return _RoleModule(
-        roleName: roleName,
+    if (menuCode == "MN08005" || menuCode == "MN08006") {
+      return const _RoleModule(
+        roleName: "Security",
+        route: Routes.securityDashboard,
+      );
+    }
+    if (menuCode == "MN08004" || menuCode == "MN06007") {
+      return const _RoleModule(
+        roleName: "Warden",
+        route: Routes.WARDEN_ATTENDANCE,
+      );
+    }
+    if (menuCode == "MN06006" || menuCode == "MN07012") {
+      return const _RoleModule(
+        roleName: "Teacher",
+        route: Routes.dashboard,
+      );
+    }
+    if (menuCode == "MN10005") {
+      return const _RoleModule(
+        roleName: "Sponsor",
         route: Routes.sponsorDashboard,
       );
     }

@@ -25,6 +25,7 @@ class ApiService {
 
   static final Map<String, String> commonHeaders = {
     'Content-Type': 'application/json',
+    'X-Client-Type': 'mobile',
   };
 
   // static final ApiService _singleton = ApiService._internal();

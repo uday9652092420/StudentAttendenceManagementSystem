@@ -7,6 +7,7 @@ import 'package:my_new_app/app/helpers/flutter_toast.dart';
 import 'package:my_new_app/app/helpers/shared_preferences.dart';
 import 'package:my_new_app/app/models/dashboard/login_model.dart';
 import 'package:my_new_app/app/repositories/auth_repository.dart';
+import 'package:my_new_app/app/services/api_service.dart';
 import '../../routes/app_routes.dart';
 
 class LoginController extends GetxController {
@@ -56,6 +57,7 @@ class LoginController extends GetxController {
     if (isLoading.value) return;
     try {
       isLoading.value = true;
+      await _clearSessionState();
       final response = await authRepository
           .postlogin(request.toJson())
           .timeout(const Duration(seconds: 20));
@@ -184,6 +186,10 @@ class LoginController extends GetxController {
             data["role_id"] ??
             selectedRoleId)
         ?.toString();
+    final orgId =
+        (data["orgId"] ?? data["org_id"] ?? "").toString().trim();
+    final tokenVersion =
+        (data["tokenVersion"] ?? data["token_version"] ?? 0);
     final username =
         data["username"]?.toString() ?? usernameController.text.trim();
     final fullName = data["fullName"]?.toString() ?? "";
@@ -206,6 +212,11 @@ class LoginController extends GetxController {
     await SharedPrefsHelper.setString("fullName", fullName);
     await SharedPrefsHelper.setString("roleName", roleName);
     await SharedPrefsHelper.setList("roleNames", roleNames);
+    await SharedPrefsHelper.setString("orgId", orgId);
+    await SharedPrefsHelper.setInt(
+      "tokenVersion",
+      tokenVersion is num ? tokenVersion.toInt() : 0,
+    );
     if (roleId != null && roleId.trim().isNotEmpty) {
       await SharedPrefsHelper.setString("roleId", roleId);
     } else {
@@ -219,36 +230,85 @@ class LoginController extends GetxController {
       await SharedPrefsHelper.remove("staffId");
     }
 
-    if (roleName.toLowerCase().contains("masjid") ||
-        roleName.toLowerCase().contains("sponsor")) {
-      await SharedPrefsHelper.setString("userId", userId);
+    await SharedPrefsHelper.setString("userId", userId);
+
+    late final List<String> permittedMenuCodes;
+    try {
+      permittedMenuCodes = await _loadPermittedMenuCodes();
+    } catch (_) {
+      await SharedPrefsHelper.clearAuthState();
+      rethrow;
     }
+    await SharedPrefsHelper.setList(
+      "permittedMenuCodes",
+      permittedMenuCodes,
+    );
 
     successToast("Login Successful".tr);
-    _navigateForRole(roleName, roleNames);
+    _navigateForRole(permittedMenuCodes);
   }
 
-  void _navigateForRole(String roleName, List<String> roleNames) {
-    final role = roleName.toLowerCase();
-    if (role.contains("security")) {
-      Get.offAllNamed(Routes.securityDashboard);
-    } else if (role.contains("warden")) {
-      Get.offAllNamed(Routes.WARDEN_ATTENDANCE);
-    } else if (role.contains("teacher") || role.contains("lecturer")) {
-      Get.offAllNamed(Routes.dashboard);
-    } else if (role.contains("kitchen")) {
-      Get.offAllNamed(Routes.kitchenDashboard);
-    } else if (role.contains("masjid")) {
-      Get.offAllNamed(Routes.masjidDashboard);
-    } else if (role.contains("sponsor")) {
-      Get.offAllNamed(Routes.sponsorDashboard);
-    } else if (roleNames.isNotEmpty) {
+  Future<void> _clearSessionState() async {
+    await SharedPrefsHelper.clearAuthState();
+  }
+
+  Future<List<String>> _loadPermittedMenuCodes() async {
+    final response = await ApiService.get(
+      "menus/module-matrix/all",
+      requireAuthToken: true,
+      rethrowErrors: true,
+    );
+    if (response == null || response.statusCode != 200) {
+      throw StateError("Unable to load permitted modules.");
+    }
+    final data = response.data;
+    final root = data is Map && data["data"] is List ? data["data"] : data;
+    if (root is! List) {
+      throw StateError("Invalid permitted modules response.");
+    }
+    return root
+        .whereType<Map>()
+        .where((item) =>
+            item["isModuleEnabled"] == true && item["read"] == true)
+        .map((item) => item["menuCode"]?.toString() ?? "")
+        .where((code) => code.trim().isNotEmpty)
+        .toSet()
+        .toList();
+  }
+
+  void _navigateForRole(List<String> menuCodes) {
+    final routes = <String>{};
+    if (menuCodes.contains("MN09008") ||
+        menuCodes.contains("MN06008")) {
+      routes.add(Routes.kitchenDashboard);
+    }
+    if (menuCodes.contains("MN06009")) {
+      routes.add(Routes.masjidDashboard);
+    }
+    if (menuCodes.contains("MN08005") || menuCodes.contains("MN08006")) {
+      routes.add(Routes.securityDashboard);
+    }
+    if (menuCodes.contains("MN08004") || menuCodes.contains("MN06007")) {
+      routes.add(Routes.WARDEN_ATTENDANCE);
+    }
+    if (menuCodes.contains("MN06006") || menuCodes.contains("MN07012")) {
+      routes.add(Routes.dashboard);
+    }
+    if (menuCodes.contains("MN10005")) {
+      routes.add(Routes.sponsorDashboard);
+    }
+
+    if (routes.length == 1) {
+      Get.offAllNamed(routes.single);
+    } else if (routes.length > 1) {
       Get.offAllNamed(
         Routes.multiRoleUserDashboard,
-        arguments: {"roleNames": roleNames},
+        arguments: {
+          "permittedMenuCodes": menuCodes,
+        },
       );
     } else {
-      errorToast("Role not supported.".tr);
+      errorToast("No permitted dashboard modules were found.".tr);
     }
   }
 

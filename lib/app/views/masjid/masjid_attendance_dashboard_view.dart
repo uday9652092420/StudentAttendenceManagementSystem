@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:my_new_app/app/controllers/masjid/masjid_dashboard_controller.dart';
 import 'package:my_new_app/app/custome_widgets/app_language_switcher.dart';
+import 'package:my_new_app/app/helpers/shared_preferences.dart';
 import 'package:my_new_app/app/routes/app_routes.dart';
 import 'package:my_new_app/app/theme/app_theme.dart';
 
@@ -94,6 +95,7 @@ class MasjidDashboardView extends GetView<MasjidDashboardController> {
                 );
 
                 if (result == true) {
+                  await SharedPrefsHelper.clearAuthState();
                   Get.offAllNamed(Routes.login);
                 }
               },

@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../helpers/secure_store.dart';
+import '../helpers/shared_preferences.dart';
 import '../routes/app_routes.dart';
 
 Future<void> logout({bool forceLogout = true}) async {
@@ -27,6 +28,7 @@ Future<void> logout({bool forceLogout = true}) async {
 
 Future<void> deleteDataAndRedirectLoginPage() async {
   await FlutterSecureStore().deleteAllData();
+  await SharedPrefsHelper.clearAuthState();
 
   // Remove other stored data if required:
   // Storage.remove(Storage.loginResponse);

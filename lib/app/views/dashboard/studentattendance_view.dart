@@ -414,7 +414,9 @@ class StudentAttendanceView extends GetView<AttendanceController> {
                                               ),
                                             ),
                                             child: Text(
-                                              student.status,
+                                              _attendanceStatusMarker(
+                                                student.status,
+                                              ),
                                               style: TextStyle(
                                                 fontSize: 18,
                                                 fontWeight: FontWeight.bold,
@@ -473,6 +475,22 @@ class StudentAttendanceView extends GetView<AttendanceController> {
             ),
           );
         }));
+  }
+
+  String _attendanceStatusMarker(String status) {
+    if (Get.locale?.languageCode != "ur") return status;
+    switch (status.trim().toUpperCase()) {
+      case "P":
+        return "ح";
+      case "A":
+        return "غ";
+      case "L":
+        return "ر";
+      case "S":
+        return "ب";
+      default:
+        return status;
+    }
   }
 
   Widget _buildSummaryCard({

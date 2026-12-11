@@ -76,11 +76,7 @@ class KitchenDashboardView extends GetView<KitchenDashboardController> {
               );
 
               if (logout == true) {
-                await SharedPrefsHelper.remove(SharedPrefsHelper.accessToken);
-                await SharedPrefsHelper.remove("username");
-                await SharedPrefsHelper.remove("roleName");
-                await SharedPrefsHelper.remove("staffId");
-
+                await SharedPrefsHelper.clearAuthState();
                 Get.offAllNamed(Routes.login);
               }
             },

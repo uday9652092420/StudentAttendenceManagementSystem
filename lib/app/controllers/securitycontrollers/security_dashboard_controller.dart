@@ -17,11 +17,7 @@ class SecurityDashboardController extends GetxController {
 
 //logout
   Future<void> logout() async {
-    await SharedPrefsHelper.remove("username");
-    await SharedPrefsHelper.remove("roleName");
-    await SharedPrefsHelper.remove(
-      SharedPrefsHelper.accessToken,
-    );
+    await SharedPrefsHelper.clearAuthState();
 
     Get.offAllNamed(Routes.login);
   }

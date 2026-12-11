@@ -125,10 +125,10 @@ class DashboardController extends GetxController {
                   ?.toString() ??
               "";
 
-      final String roleName = await SharedPrefsHelper.getString("roleName");
-      final role = roleName.toLowerCase();
-
-      if (role.contains("teacher") || role.contains("lecturer")) {
+      final permittedMenuCodes =
+          await SharedPrefsHelper.getList("permittedMenuCodes");
+      if (permittedMenuCodes.contains("MN06006") ||
+          permittedMenuCodes.contains("MN07012")) {
         await _checkInTeacher(qrData, classroomId);
         return;
       }

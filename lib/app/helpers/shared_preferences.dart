@@ -132,4 +132,18 @@ class SharedPrefsHelper {
     await _ensureInitialized();
     return _prefs!.clear();
   }
+
+  static Future<void> clearAuthState() async {
+    await remove(accessToken);
+    await remove("username");
+    await remove("fullName");
+    await remove("roleName");
+    await remove("roleNames");
+    await remove("roleId");
+    await remove("orgId");
+    await remove("tokenVersion");
+    await remove("staffId");
+    await remove("userId");
+    await remove("permittedMenuCodes");
+  }
 }
