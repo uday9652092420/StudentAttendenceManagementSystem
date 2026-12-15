@@ -3,8 +3,10 @@ import 'package:get/get.dart';
 import 'package:my_new_app/app/controllers/auth/login_controller.dart';
 import 'package:my_new_app/app/custome_widgets/app_language_switcher.dart';
 import 'package:my_new_app/app/helpers/flutter_toast.dart';
+import 'package:my_new_app/app/helpers/role_module_helper.dart';
 import 'package:my_new_app/app/helpers/shared_preferences.dart';
 import 'package:my_new_app/app/routes/app_routes.dart';
+import 'package:my_new_app/app/theme/app_theme.dart';
 
 class MultiRoleUserDashboardView extends StatefulWidget {
   const MultiRoleUserDashboardView({super.key});
@@ -67,8 +69,7 @@ class _MultiRoleUserDashboardViewState
 
   Future<void> _loadSavedModules() async {
     final roleNames = await SharedPrefsHelper.getList("roleNames");
-    final menuCodes =
-        await SharedPrefsHelper.getList("permittedMenuCodes");
+    final menuCodes = await SharedPrefsHelper.getList("permittedMenuCodes");
     if (!mounted || (roleNames.isEmpty && menuCodes.isEmpty)) return;
     setState(() {
       _roleNames = roleNames;
@@ -80,12 +81,69 @@ class _MultiRoleUserDashboardViewState
     final modules = <_RoleModule>[];
     for (final code in _permittedMenuCodes) {
       final module = _RoleModule.fromMenuCode(code);
-      if (module != null && !modules.any((existing) =>
-          existing.route == module.route)) {
+      if (module != null &&
+          !modules.any((existing) => existing.route == module.route)) {
         modules.add(module);
       }
     }
+    if (modules.isEmpty) {
+      for (final roleName in _roleNames) {
+        final route = RoleModuleHelper.routeForRoleName(roleName);
+        if (route != null) {
+          modules.add(_RoleModule(roleName: roleName, route: route));
+        }
+      }
+    }
     return modules;
+  }
+
+  Future<void> _confirmLogout() async {
+    final shouldLogout = await Get.dialog<bool>(
+      AlertDialog(
+        backgroundColor: AppColors.bgLight,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        title: Text(
+          "Logout".tr,
+          style: const TextStyle(
+            color: Colors.black,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: Text(
+          "Are you sure you want to logout?".tr,
+          style: const TextStyle(color: Colors.black87),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: Text(
+              "No".tr,
+              style: const TextStyle(color: Colors.black87),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Get.back(result: true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.blue,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: Text("Yes".tr),
+          ),
+        ],
+      ),
+    );
+    if (shouldLogout != true) return;
+
+    if (Get.isRegistered<LoginController>()) {
+      await Get.delete<LoginController>(force: true);
+    }
+    await SharedPrefsHelper.clearAuthState();
+    Get.offAllNamed(Routes.login);
   }
 
   Future<void> accessSelectedModule() async {
@@ -151,7 +209,14 @@ class _MultiRoleUserDashboardViewState
             color: Colors.white,
           ),
         ),
-        actions: const [AppLanguageSwitcher()],
+        actions: [
+          const AppLanguageSwitcher(),
+          IconButton(
+            tooltip: "Logout".tr,
+            icon: const Icon(Icons.logout_rounded, color: Colors.white),
+            onPressed: _confirmLogout,
+          ),
+        ],
       ),
       body: SafeArea(
         child: Center(

@@ -38,7 +38,9 @@ class MasjidDashboardView extends GetView<MasjidDashboardController> {
           () => Text(
             controller.isEditing.value
                 ? "Edit Attendance"
-                : "Masjid Attendance",
+                : controller.showSavedAttendanceSummary.value
+                    ? "Saved Attendance Details".tr
+                    : "Masjid Attendance",
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,
@@ -498,6 +500,26 @@ class MasjidDashboardView extends GetView<MasjidDashboardController> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _summaryRow(
+                    icon: Icons.menu_book_outlined,
+                    label: "Course",
+                    value: _selectedOptionName(
+                      controller.courses,
+                      controller.selectedCourseId.value,
+                    ),
+                    color: Colors.blue,
+                  ),
+                  const Divider(height: 28),
+                  _summaryRow(
+                    icon: Icons.class_outlined,
+                    label: "Class",
+                    value: _selectedOptionName(
+                      controller.classes,
+                      controller.selectedClassId.value,
+                    ),
+                    color: Colors.blue,
+                  ),
+                  const Divider(height: 28),
+                  _summaryRow(
                     icon: Icons.calendar_today,
                     label: "Date",
                     value: controller.savedAttendanceDate.value,
@@ -522,6 +544,24 @@ class MasjidDashboardView extends GetView<MasjidDashboardController> {
             ),
           ),
           const Spacer(),
+          SizedBox(
+            height: 52,
+            child: ElevatedButton.icon(
+              onPressed: controller.isSaving.value
+                  ? null
+                  : controller.returnToAttendance,
+              icon: const Icon(Icons.arrow_back),
+              label: Text("Back to Attendance".tr),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.blue,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           SizedBox(
             height: 52,
             child: ElevatedButton.icon(
@@ -559,6 +599,16 @@ class MasjidDashboardView extends GetView<MasjidDashboardController> {
         ],
       ),
     );
+  }
+
+  String _selectedOptionName(
+    List<MasjidAttendanceOption> options,
+    String selectedId,
+  ) {
+    for (final option in options) {
+      if (option.id == selectedId) return option.name;
+    }
+    return "";
   }
 
   Widget _summaryRow({

@@ -61,16 +61,28 @@ class LoginPageView extends GetView<LoginController> {
                 ),
               ),
               const SizedBox(height: 20),
-              TextField(
-                controller: controller.passwordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  hintText: "Password".tr,
-                  prefixIcon: const Icon(Icons.lock),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
+              Obx(
+                () => TextField(
+                  key: const Key("login-password-field"),
+                  controller: controller.passwordController,
+                  obscureText: !controller.isPasswordVisible.value,
+                  decoration: InputDecoration(
+                    hintText: "Password".tr,
+                    prefixIcon: const Icon(Icons.lock),
+                    suffixIcon: IconButton(
+                      key: const Key("toggle-password-visibility"),
+                      onPressed: controller.isPasswordVisible.toggle,
+                      icon: Icon(
+                        controller.isPasswordVisible.value
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                      ),
+                    ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 ),
               ),

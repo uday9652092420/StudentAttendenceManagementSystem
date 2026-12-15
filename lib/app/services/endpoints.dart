@@ -1,6 +1,7 @@
 class EndPoints {
   // Auth
   static const apipostlogin = 'user-master/auth/login';
+  static const roleMaster = 'role-master';
 
   // Gate Pass
   static const getGatePassDetails = 'hostel-in-out-movements/gate-pass-id/';

@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:my_new_app/app/bindings/auth/login_binding.dart';
+import 'package:my_new_app/app/controllers/auth/login_controller.dart';
 import 'package:my_new_app/app/helpers/shared_preferences.dart';
 import 'package:my_new_app/app/localization/localization.dart';
+import 'package:my_new_app/app/theme/app_theme.dart';
+import 'package:my_new_app/app/routes/app_routes.dart';
+import 'package:my_new_app/app/views/auth/login_page_view.dart';
 import 'package:my_new_app/app/views/multiroleuser/mutliroleuser_dashboard_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -44,6 +49,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.language), findsOneWidget);
+    expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.logout_rounded));
+    await tester.pumpAndSettle();
+
+    final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
+    expect(dialog.backgroundColor, AppColors.bgLight);
+    expect(
+      (dialog.shape as RoundedRectangleBorder).borderRadius,
+      BorderRadius.circular(12),
+    );
+    final confirmButton = tester.widget<ElevatedButton>(
+      find.widgetWithText(ElevatedButton, 'Yes'),
+    );
+    expect(
+      confirmButton.style!.backgroundColor!.resolve({}),
+      AppColors.blue,
+    );
+    await tester.tap(find.text('No'));
+    await tester.pumpAndSettle();
+
     expect(
       find.text('No supported modules were found for this account.'),
       findsNothing,
@@ -61,5 +86,43 @@ void main() {
     expect(find.text('Hostel Warden'), findsOneWidget);
     expect(find.text('Kitchen Supervisor'), findsOneWidget);
     expect(find.text('Masjid Incharge'), findsOneWidget);
+  });
+
+  testWidgets('logout opens login with a fresh text controller', (
+    tester,
+  ) async {
+    Get.reset();
+    SharedPreferences.setMockInitialValues({});
+    await SharedPrefsHelper.init();
+    Get.put(LoginController());
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: Localization(),
+        locale: Localization.localeEnglishUS,
+        getPages: [
+          GetPage(
+            name: Routes.login,
+            page: () => const LoginPageView(),
+            binding: LoginBinding(),
+          ),
+        ],
+        home: const MultiRoleUserDashboardView(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.logout_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yes'));
+    await tester.pumpAndSettle();
+
+    final passwordField = find.byKey(const Key('login-password-field'));
+    expect(passwordField, findsOneWidget);
+    await tester.enterText(passwordField, 'new-password');
+    expect(tester.widget<TextField>(passwordField).controller!.text,
+        'new-password');
+    await tester.pumpWidget(const SizedBox.shrink());
+    Get.reset();
   });
 }

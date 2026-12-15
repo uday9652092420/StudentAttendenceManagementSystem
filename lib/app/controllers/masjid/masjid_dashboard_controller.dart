@@ -438,6 +438,11 @@ class MasjidDashboardController extends GetxController {
     showSavedAttendanceSummary.value = false;
   }
 
+  void returnToAttendance() {
+    isEditing.value = false;
+    showSavedAttendanceSummary.value = false;
+  }
+
   Map<String, dynamic> _attendanceBody() {
     return {
       "attendanceDate": attendanceDate,

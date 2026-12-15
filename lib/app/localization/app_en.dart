@@ -6,6 +6,16 @@ const Map<String, String> enUS = {
   "app_tittle": "Wahat Al Shifa",
   "login_txt_welcom": "Welcome to Wahat Al Shifa",
   "welcome": "Welcome",
+  "Unable to load roles from role master.":
+      "Unable to load roles from role master.",
+  "Selected role was not found in role master.":
+      "Selected role was not found in role master.",
+  "Logged-in role was not found in role master.":
+      "Logged-in role was not found in role master.",
+  "This role is not supported in the app.":
+      "This role is not supported in the app.",
+  "Saved Attendance Details": "Saved Attendance Details",
+  "Back to Attendance": "Back to Attendance",
   "Multi Role User Dashboard": "Multi Role User Dashboard",
   "txtLangSelection":
       "Please select your language for easy\nusage of your complete Process",

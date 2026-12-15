@@ -6,8 +6,14 @@ class AuthRepository {
   // login
   Future<Response> postlogin(requestBody) async {
     return await ApiService.post(EndPoints.apipostlogin, requestBody,
-        requireAuthToken: false,
-        headers: const {'X-Client-Type': 'mobile'});
+        requireAuthToken: false, headers: const {'X-Client-Type': 'mobile'});
+  }
+
+  Future<Response?> getRoleMaster() async {
+    return await ApiService.get(
+      EndPoints.roleMaster,
+      rethrowErrors: true,
+    );
   }
 
   // Future<void> partnerLogout() async {

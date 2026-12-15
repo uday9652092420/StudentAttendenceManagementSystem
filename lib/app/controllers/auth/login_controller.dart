@@ -1,9 +1,10 @@
 import 'dart:async';
 
-import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:dio/dio.dart' as dio;
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:my_new_app/app/helpers/flutter_toast.dart';
+import 'package:my_new_app/app/helpers/role_module_helper.dart';
 import 'package:my_new_app/app/helpers/shared_preferences.dart';
 import 'package:my_new_app/app/models/dashboard/login_model.dart';
 import 'package:my_new_app/app/repositories/auth_repository.dart';
@@ -16,6 +17,7 @@ class LoginController extends GetxController {
 
   final AuthRepository authRepository = AuthRepository();
   final RxBool isLoading = false.obs;
+  final RxBool isPasswordVisible = false.obs;
 
   Future<void> login() async {
     final username = usernameController.text.trim();
@@ -118,7 +120,7 @@ class LoginController extends GetxController {
         "Login request timed out. Please check your connection and try again."
             .tr,
       );
-    } on DioException catch (error) {
+    } on dio.DioException catch (error) {
       errorToast(
         _readError(
           error.response?.data,
@@ -186,10 +188,8 @@ class LoginController extends GetxController {
             data["role_id"] ??
             selectedRoleId)
         ?.toString();
-    final orgId =
-        (data["orgId"] ?? data["org_id"] ?? "").toString().trim();
-    final tokenVersion =
-        (data["tokenVersion"] ?? data["token_version"] ?? 0);
+    final orgId = (data["orgId"] ?? data["org_id"] ?? "").toString().trim();
+    final tokenVersion = (data["tokenVersion"] ?? data["token_version"] ?? 0);
     final username =
         data["username"]?.toString() ?? usernameController.text.trim();
     final fullName = data["fullName"]?.toString() ?? "";
@@ -232,6 +232,54 @@ class LoginController extends GetxController {
 
     await SharedPrefsHelper.setString("userId", userId);
 
+    if (roleName.isNotEmpty) {
+      dio.Response? roleMasterResponse;
+      try {
+        roleMasterResponse = await authRepository.getRoleMaster();
+      } catch (_) {
+        await SharedPrefsHelper.clearAuthState();
+        rethrow;
+      }
+
+      if (roleMasterResponse == null || roleMasterResponse.statusCode != 200) {
+        await SharedPrefsHelper.clearAuthState();
+        errorToast("Unable to load roles from role master.".tr);
+        return;
+      }
+
+      final roleMasterRole = RoleModuleHelper.findMatchingRoleMasterEntry(
+        roleMasterResponse.data,
+        roleId: roleId ?? selectedRoleId ?? "",
+        roleName: roleName,
+      );
+      if (roleMasterRole == null) {
+        await SharedPrefsHelper.clearAuthState();
+        errorToast("Logged-in role was not found in role master.".tr);
+        return;
+      }
+
+      final roleMasterName =
+          RoleModuleHelper.roleNameFromMasterEntry(roleMasterRole);
+      final selectedRoleRoute =
+          RoleModuleHelper.routeForRoleName(roleMasterName) ??
+              RoleModuleHelper.routeForRoleName(roleName);
+      if (selectedRoleRoute != null) {
+        successToast("Login Successful".tr);
+        if (selectedRoleName != null) {
+          Get.toNamed(selectedRoleRoute);
+        } else {
+          Get.offAllNamed(selectedRoleRoute);
+        }
+        return;
+      }
+
+      if (selectedRoleName != null) {
+        await SharedPrefsHelper.clearAuthState();
+        errorToast("This role is not supported in the app.".tr);
+        return;
+      }
+    }
+
     late final List<String> permittedMenuCodes;
     try {
       permittedMenuCodes = await _loadPermittedMenuCodes();
@@ -268,8 +316,8 @@ class LoginController extends GetxController {
     }
     return root
         .whereType<Map>()
-        .where((item) =>
-            item["isModuleEnabled"] == true && item["read"] == true)
+        .where(
+            (item) => item["isModuleEnabled"] == true && item["read"] == true)
         .map((item) => item["menuCode"]?.toString() ?? "")
         .where((code) => code.trim().isNotEmpty)
         .toSet()
@@ -278,8 +326,7 @@ class LoginController extends GetxController {
 
   void _navigateForRole(List<String> menuCodes) {
     final routes = <String>{};
-    if (menuCodes.contains("MN09008") ||
-        menuCodes.contains("MN06008")) {
+    if (menuCodes.contains("MN09008") || menuCodes.contains("MN06008")) {
       routes.add(Routes.kitchenDashboard);
     }
     if (menuCodes.contains("MN06009")) {

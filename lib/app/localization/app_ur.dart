@@ -50,6 +50,13 @@ const Map<String, String> urPK = {
   "Confirm Check Out": "چیک آؤٹ کی تصدیق",
   "Take Attendance": "حاضری لگائیں",
   "Masjid Attendance": "مسجد کی حاضری",
+  "Unable to load roles from role master.":
+      "رول ماسٹر سے کردار لوڈ نہیں ہو سکے۔",
+  "Selected role was not found in role master.":
+      "منتخب کردہ کردار رول ماسٹر میں نہیں ملا۔",
+  "Logged-in role was not found in role master.":
+      "لاگ اِن صارف کا کردار رول ماسٹر میں نہیں ملا۔",
+  "This role is not supported in the app.": "یہ کردار ایپ میں معاون نہیں ہے۔",
   "Saved Attendance Details": "محفوظ شدہ حاضری کی تفصیلات",
   "Edit Attendance": "حاضری میں ترمیم",
   "Update Attendance": "حاضری اپ ڈیٹ کریں",

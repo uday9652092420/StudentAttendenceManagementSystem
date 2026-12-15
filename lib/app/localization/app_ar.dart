@@ -2,6 +2,15 @@ const Map<String, String> arSA = {
   "app_tittle": "واحة الشفاء",
   "login_txt_welcom": "مرحبًا بكم في واحة الشفاء",
   "welcome": "مرحبًا",
+  "Unable to load roles from role master.":
+      "تعذر تحميل الأدوار من مصدر الأدوار.",
+  "Selected role was not found in role master.":
+      "لم يتم العثور على الدور المحدد في قائمة الأدوار.",
+  "Logged-in role was not found in role master.":
+      "لم يتم العثور على دور المستخدم المسجل في قائمة الأدوار.",
+  "This role is not supported in the app.": "هذا الدور غير مدعوم في التطبيق.",
+  "Saved Attendance Details": "تفاصيل الحضور المحفوظ",
+  "Back to Attendance": "العودة إلى الحضور",
   "txtLangSelection": "يرجى اختيار لغتك لتسهيل استخدامك لكامل الإجراءات",
   "setLang": "اختر لغتك",
   "continue": "استمرار",
