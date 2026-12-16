@@ -12,13 +12,15 @@ class DashboardView extends GetView<DashboardController> {
 
   @override
   Widget build(BuildContext context) {
-    void openScanner() {
-      final MobileScannerController scannerController =
-          MobileScannerController();
+    Future<void> openScanner() async {
+      final scannerController = MobileScannerController(
+        detectionSpeed: DetectionSpeed.noDuplicates,
+        formats: const [BarcodeFormat.qrCode],
+      );
 
       bool isScanned = false;
 
-      Get.bottomSheet(
+      final scannerSheet = Get.bottomSheet<void>(
         SizedBox(
           height: Get.height * 0.85,
           child: Container(
@@ -32,27 +34,31 @@ class DashboardView extends GetView<DashboardController> {
               children: [
                 MobileScanner(
                   controller: scannerController,
-                  onDetect: (capture) {
-                    if (isScanned) return;
-
-                    final barcode = capture.barcodes.first;
-
-                    final String? code = barcode.rawValue;
-
+                  errorBuilder: (context, error) => Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        error.errorDetails?.message ??
+                            "Camera unavailable (${error.errorCode.name}).",
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ),
+                  ),
+                  onDetect: (capture) async {
+                    if (isScanned || capture.barcodes.isEmpty) return;
+                    final code = capture.barcodes
+                        .map((barcode) => barcode.rawValue?.trim())
+                        .firstWhere(
+                          (value) => value?.isNotEmpty == true,
+                          orElse: () => null,
+                        );
                     if (code == null) return;
-
                     isScanned = true;
-
-                    scannerController.dispose();
-
+                    await scannerController.stop();
                     Get.back();
-
-                    Future.delayed(
-                      const Duration(milliseconds: 300),
-                      () {
-                        controller.handleScannedData(code);
-                      },
-                    );
+                    await Future.delayed(const Duration(milliseconds: 300));
+                    await controller.handleScannedData(code);
                   },
                 ),
                 Center(
@@ -72,10 +78,7 @@ class DashboardView extends GetView<DashboardController> {
                   top: 40,
                   right: 20,
                   child: GestureDetector(
-                    onTap: () {
-                      scannerController.dispose();
-                      Get.back();
-                    },
+                    onTap: () => Get.back(),
                     child: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
@@ -95,6 +98,7 @@ class DashboardView extends GetView<DashboardController> {
         ),
         isScrollControlled: true,
       );
+      await scannerSheet.whenComplete(scannerController.dispose);
     }
 
     return Scaffold(
@@ -239,9 +243,7 @@ class DashboardView extends GetView<DashboardController> {
                   width: double.infinity,
                   height: 55,
                   child: ElevatedButton.icon(
-                    onPressed: () {
-                      openScanner();
-                    },
+                    onPressed: openScanner,
                     icon: const Icon(Icons.qr_code_scanner),
                     label: Text(
                       "Scan QR".tr,
