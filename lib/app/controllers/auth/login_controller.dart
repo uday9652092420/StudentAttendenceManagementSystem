@@ -247,6 +247,23 @@ class LoginController extends GetxController {
     await SharedPrefsHelper.setString("userId", userId);
 
     if (roleName.isNotEmpty) {
+      final selectedRoleRoute = RoleModuleHelper.routeForRoleName(roleName);
+      if (selectedRoleRoute != null) {
+        successToast("Login Successful".tr);
+        if (selectedRoleName != null) {
+          Get.toNamed(selectedRoleRoute);
+        } else {
+          Get.offAllNamed(selectedRoleRoute);
+        }
+        return;
+      }
+
+      if (selectedRoleName != null) {
+        await SharedPrefsHelper.clearAuthState();
+        errorToast("This role is not supported in the app.".tr);
+        return;
+      }
+
       dio.Response? roleMasterResponse;
       try {
         roleMasterResponse = await authRepository.getRoleMaster();
@@ -274,22 +291,10 @@ class LoginController extends GetxController {
 
       final roleMasterName =
           RoleModuleHelper.roleNameFromMasterEntry(roleMasterRole);
-      final selectedRoleRoute =
-          RoleModuleHelper.routeForRoleName(roleMasterName) ??
-              RoleModuleHelper.routeForRoleName(roleName);
-      if (selectedRoleRoute != null) {
+      final roleMasterRoute = RoleModuleHelper.routeForRoleName(roleMasterName);
+      if (roleMasterRoute != null) {
         successToast("Login Successful".tr);
-        if (selectedRoleName != null) {
-          Get.toNamed(selectedRoleRoute);
-        } else {
-          Get.offAllNamed(selectedRoleRoute);
-        }
-        return;
-      }
-
-      if (selectedRoleName != null) {
-        await SharedPrefsHelper.clearAuthState();
-        errorToast("This role is not supported in the app.".tr);
+        Get.offAllNamed(roleMasterRoute);
         return;
       }
     }

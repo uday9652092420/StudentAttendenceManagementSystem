@@ -1,7 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_new_app/app/helpers/role_module_helper.dart';
+import 'package:my_new_app/app/routes/app_routes.dart';
 
 void main() {
+  test('routes Teacher by role name without role-code metadata', () {
+    expect(
+      RoleModuleHelper.routeForRoleName('Teacher'),
+      Routes.dashboard,
+    );
+  });
+
   test('matches the selected role by ID in a wrapped role-master response', () {
     final match = RoleModuleHelper.findMatchingRoleMasterEntry(
       {
