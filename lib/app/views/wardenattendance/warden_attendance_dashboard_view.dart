@@ -78,15 +78,15 @@ class WardenAttendanceDashboardView
       ),
       body: Obx(() {
         if (controller.isLoading.value) {
-          return Center(
-            child: CircularProgressIndicator(),
-          );
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (controller.loadErrorMessage.isNotEmpty) {
+          return _buildMessage(controller.loadErrorMessage.value);
         }
 
         if (controller.blocks.isEmpty) {
-          return Center(
-            child: Text("No Blocks Found".tr),
-          );
+          return _buildMessage('No Blocks Found');
         }
         return SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -341,6 +341,26 @@ class WardenAttendanceDashboardView
           ),
         );
       }),
+    );
+  }
+
+  Widget _buildMessage(String message) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(message.tr, textAlign: TextAlign.center),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => controller.loadDashboard(),
+            icon: const Icon(Icons.refresh),
+            label: Text('Retry'.tr),
+          ),
+        ],
+      ),
     );
   }
 

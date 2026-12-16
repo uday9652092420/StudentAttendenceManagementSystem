@@ -8,6 +8,12 @@ const Map<String, String> enUS = {
   "welcome": "Welcome",
   "Unable to load roles from role master.":
       "Unable to load roles from role master.",
+  "Unable to load blocks. Please try again.":
+      "Unable to load blocks. Please try again.",
+  "Warden Attendance is disabled. Ask your administrator to enable it.":
+      "Warden Attendance is disabled. Ask your administrator to enable it.",
+  "Access to Warden blocks was denied. Ask your administrator to enable Warden Attendance.":
+      "Access to Warden blocks was denied. Ask your administrator to enable Warden Attendance.",
   "Selected role was not found in role master.":
       "Selected role was not found in role master.",
   "Logged-in role was not found in role master.":

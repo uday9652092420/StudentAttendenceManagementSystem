@@ -26,7 +26,8 @@ class EndPoints {
 
   // Masjid Attendance
   static const saveMasjidAttendance = "masjid-attendance";
-  static const masjidAttendanceCourses = "masjid-attendance/courses";
+  static const masjidAttendanceCourses = "courses/dropdown/all";
+  static const masjidAttendanceClassesByCourse = "classes/dropdown/by-course";
   static const masjidAttendanceSessions = "masjid-attendance";
 
   // Kitchen

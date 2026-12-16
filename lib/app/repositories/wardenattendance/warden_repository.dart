@@ -3,9 +3,10 @@ import 'package:my_new_app/app/services/api_service.dart';
 import 'package:my_new_app/app/services/endpoints.dart';
 
 class WardenRepository {
-  Future<Response?> getBlocksStructure() async {
+  Future<Response?> getBlocksStructure({bool rethrowErrors = false}) async {
     return await ApiService.get(
       EndPoints.hostelblocksstructure,
+      rethrowErrors: rethrowErrors,
     );
   }
 

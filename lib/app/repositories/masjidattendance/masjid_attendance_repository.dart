@@ -9,7 +9,8 @@ class MasjidRepository {
 
   Future<Response?> getClasses(String courseId) async {
     return await ApiService.get(
-      "${EndPoints.masjidAttendanceCourses}/$courseId/classes",
+      "${EndPoints.masjidAttendanceClassesByCourse}/"
+      "${Uri.encodeComponent(courseId)}",
     );
   }
 

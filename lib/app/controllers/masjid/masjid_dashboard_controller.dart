@@ -37,7 +37,10 @@ class MasjidAttendanceOption {
 }
 
 class MasjidDashboardController extends GetxController {
-  final MasjidRepository repository = MasjidRepository();
+  MasjidDashboardController({MasjidRepository? repository})
+      : repository = repository ?? MasjidRepository();
+
+  final MasjidRepository repository;
 
   final RxBool isLoading = false.obs;
   final RxBool isSaving = false.obs;
@@ -211,8 +214,28 @@ class MasjidDashboardController extends GetxController {
       final loadData = _unwrapData(loadResponse.data);
       final roster = _extractRows(
         loadResponse.data,
-        const ["students", "attendanceStudents", "roster"],
+        const [
+          "students",
+          "attendanceStudents",
+          "attendance_students",
+          "studentList",
+          "student_list",
+          "items",
+          "roster",
+          "results",
+          "records",
+          "rows",
+        ],
       );
+      if (roster.isEmpty) {
+        final payload = loadResponse.data;
+        final shape =
+            payload is Map ? payload.keys.join(", ") : payload.runtimeType;
+        debugPrint(
+          "Masjid roster returned no student rows (HTTP "
+          "${loadResponse.statusCode}); response shape: $shape",
+        );
+      }
 
       final sessionsResponse = await repository.getAttendanceSessions();
       if (sessionsResponse == null || sessionsResponse.statusCode != 200) {
@@ -674,7 +697,15 @@ class MasjidDashboardController extends GetxController {
   List<Map<String, dynamic>> _extractRows(
     dynamic value,
     List<String> listKeys,
+  ) =>
+      _extractRowsAtDepth(value, listKeys, 0);
+
+  List<Map<String, dynamic>> _extractRowsAtDepth(
+    dynamic value,
+    List<String> listKeys,
+    int depth,
   ) {
+    if (depth > 8) return [];
     final unwrapped = _unwrapData(value);
     if (unwrapped is List) {
       return unwrapped.whereType<Map>().map(_asMap).toList();
@@ -686,6 +717,17 @@ class MasjidDashboardController extends GetxController {
       final rows = map[key];
       if (rows is List) {
         return rows.whereType<Map>().map(_asMap).toList();
+      }
+      if (rows is Map) {
+        final nestedRows = _extractRowsAtDepth(rows, listKeys, depth + 1);
+        if (nestedRows.isNotEmpty) return nestedRows;
+      }
+    }
+    for (final nestedValue in map.values) {
+      if (nestedValue is Map) {
+        final nestedRows =
+            _extractRowsAtDepth(nestedValue, listKeys, depth + 1);
+        if (nestedRows.isNotEmpty) return nestedRows;
       }
     }
     return [];

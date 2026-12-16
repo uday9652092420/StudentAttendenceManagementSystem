@@ -19,6 +19,12 @@ const Map<String, String> urPK = {
   "Masjid Incharge": "مسجد انچارج",
   "Security Guard": "سیکیورٹی گارڈ",
   "Warden Dashboard": "وارڈن ڈیش بورڈ",
+  "Unable to load blocks. Please try again.":
+      "بلاکس لوڈ نہیں ہو سکے۔ دوبارہ کوشش کریں۔",
+  "Warden Attendance is disabled. Ask your administrator to enable it.":
+      "وارڈن حاضری بند ہے۔ اپنے منتظم سے اسے فعال کرنے کو کہیں۔",
+  "Access to Warden blocks was denied. Ask your administrator to enable Warden Attendance.":
+      "وارڈن بلاکس تک رسائی مسترد ہوئی۔ اپنے منتظم سے وارڈن حاضری فعال کرنے کو کہیں۔",
   "Kitchen Dashboard": "کچن ڈیش بورڈ",
   "Kitchen Supervisor Dashboard": "کچن سپروائزر ڈیش بورڈ",
   "Sponsor Dashboard": "اسپانسر ڈیش بورڈ",
