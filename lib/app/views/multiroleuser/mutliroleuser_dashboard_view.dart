@@ -140,6 +140,7 @@ class _MultiRoleUserDashboardViewState
     if (shouldLogout != true) return;
 
     if (Get.isRegistered<LoginController>()) {
+      Get.find<LoginController>().clearCredentials();
       await Get.delete<LoginController>(force: true);
     }
     await SharedPrefsHelper.clearAuthState();

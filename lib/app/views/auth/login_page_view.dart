@@ -3,8 +3,33 @@ import 'package:get/get.dart';
 import '../../controllers/auth/login_controller.dart';
 import '../../custome_widgets/app_language_switcher.dart';
 
-class LoginPageView extends GetView<LoginController> {
+class LoginPageView extends StatefulWidget {
   const LoginPageView({super.key});
+
+  @override
+  State<LoginPageView> createState() => _LoginPageViewState();
+}
+
+class _LoginPageViewState extends State<LoginPageView> {
+  late final TextEditingController _usernameController;
+  late final TextEditingController _passwordController;
+
+  LoginController get controller => Get.find<LoginController>();
+
+  @override
+  void initState() {
+    super.initState();
+    final loginController = controller;
+    _usernameController = TextEditingController(text: loginController.username);
+    _passwordController = TextEditingController(text: loginController.password);
+  }
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +74,8 @@ class LoginPageView extends GetView<LoginController> {
               ),
               const SizedBox(height: 40),
               TextField(
-                controller: controller.usernameController,
+                controller: _usernameController,
+                onChanged: controller.updateUsername,
                 decoration: InputDecoration(
                   hintText: "Username".tr,
                   prefixIcon: const Icon(Icons.person),
@@ -64,7 +90,8 @@ class LoginPageView extends GetView<LoginController> {
               Obx(
                 () => TextField(
                   key: const Key("login-password-field"),
-                  controller: controller.passwordController,
+                  controller: _passwordController,
+                  onChanged: controller.updatePassword,
                   obscureText: !controller.isPasswordVisible.value,
                   decoration: InputDecoration(
                     hintText: "Password".tr,

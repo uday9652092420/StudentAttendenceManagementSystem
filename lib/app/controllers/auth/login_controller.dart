@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart' as dio;
-import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:my_new_app/app/helpers/flutter_toast.dart';
 import 'package:my_new_app/app/helpers/role_module_helper.dart';
@@ -12,38 +11,54 @@ import 'package:my_new_app/app/services/api_service.dart';
 import '../../routes/app_routes.dart';
 
 class LoginController extends GetxController {
-  final usernameController = TextEditingController();
-  final passwordController = TextEditingController();
+  String username = "";
+  String password = "";
 
   final AuthRepository authRepository = AuthRepository();
   final RxBool isLoading = false.obs;
   final RxBool isPasswordVisible = false.obs;
 
+  void updateUsername(String value) {
+    username = value;
+  }
+
+  void updatePassword(String value) {
+    password = value;
+  }
+
+  void clearCredentials() {
+    username = "";
+    password = "";
+    isPasswordVisible.value = false;
+  }
+
   Future<void> login() async {
-    final username = usernameController.text.trim();
-    final password = passwordController.text.trim();
-    if (username.isEmpty || password.isEmpty) {
+    final usernameValue = username.trim();
+    final passwordValue = password.trim();
+    if (usernameValue.isEmpty || passwordValue.isEmpty) {
       errorToast("Please enter username and password".tr);
       return;
     }
 
     await _submitLogin(
-      LoginModel(username: username, password: password),
+      LoginModel(username: usernameValue, password: passwordValue),
     );
   }
 
   Future<void> selectRole(String roleId, String roleName) async {
-    final username = usernameController.text.trim();
-    final password = passwordController.text.trim();
-    if (username.isEmpty || password.isEmpty || roleId.trim().isEmpty) {
+    final usernameValue = username.trim();
+    final passwordValue = password.trim();
+    if (usernameValue.isEmpty ||
+        passwordValue.isEmpty ||
+        roleId.trim().isEmpty) {
       errorToast("Unable to continue. Please sign in again.".tr);
       return;
     }
 
     await _submitLogin(
       LoginModel(
-        username: username,
-        password: password,
+        username: usernameValue,
+        password: passwordValue,
         roleId: roleId,
       ),
       selectedRoleName: roleName,
@@ -190,8 +205,7 @@ class LoginController extends GetxController {
         ?.toString();
     final orgId = (data["orgId"] ?? data["org_id"] ?? "").toString().trim();
     final tokenVersion = (data["tokenVersion"] ?? data["token_version"] ?? 0);
-    final username =
-        data["username"]?.toString() ?? usernameController.text.trim();
+    final usernameValue = data["username"]?.toString() ?? username.trim();
     final fullName = data["fullName"]?.toString() ?? "";
     final userId = data["id"]?.toString() ?? "";
     final roleNames = data["roleNames"] is List
@@ -208,7 +222,7 @@ class LoginController extends GetxController {
       SharedPrefsHelper.accessToken,
       accessToken,
     );
-    await SharedPrefsHelper.setString("username", username);
+    await SharedPrefsHelper.setString("username", usernameValue);
     await SharedPrefsHelper.setString("fullName", fullName);
     await SharedPrefsHelper.setString("roleName", roleName);
     await SharedPrefsHelper.setList("roleNames", roleNames);
@@ -357,12 +371,5 @@ class LoginController extends GetxController {
     } else {
       errorToast("No permitted dashboard modules were found.".tr);
     }
-  }
-
-  @override
-  void onClose() {
-    usernameController.dispose();
-    passwordController.dispose();
-    super.onClose();
   }
 }

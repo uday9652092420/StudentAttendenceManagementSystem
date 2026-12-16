@@ -94,7 +94,6 @@ void main() {
     Get.reset();
     SharedPreferences.setMockInitialValues({});
     await SharedPrefsHelper.init();
-    Get.put(LoginController());
 
     await tester.pumpWidget(
       GetMaterialApp(
@@ -102,13 +101,32 @@ void main() {
         locale: Localization.localeEnglishUS,
         getPages: [
           GetPage(
+            name: Routes.multiRoleUserDashboard,
+            page: () => const MultiRoleUserDashboardView(),
+          ),
+          GetPage(
             name: Routes.login,
             page: () => const LoginPageView(),
             binding: LoginBinding(),
           ),
         ],
-        home: const MultiRoleUserDashboardView(),
+        initialRoute: Routes.login,
       ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'test-user');
+    await tester.enterText(
+      find.byKey(const Key('login-password-field')),
+      'test-password',
+    );
+    Get.toNamed(
+      Routes.multiRoleUserDashboard,
+      arguments: {
+        'availableRoles': [
+          {'id': 'masjid-role', 'name': 'Masjid Incharge'},
+        ],
+      },
     );
     await tester.pumpAndSettle();
 

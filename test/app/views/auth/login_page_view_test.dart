@@ -14,6 +14,8 @@ void main() {
     );
 
     final passwordField = find.byKey(const Key('login-password-field'));
+    await tester.enterText(passwordField, 'login-secret');
+    expect(Get.find<LoginController>().password, 'login-secret');
     expect(tester.widget<TextField>(passwordField).obscureText, isTrue);
 
     await tester.tap(find.byKey(const Key('toggle-password-visibility')));
