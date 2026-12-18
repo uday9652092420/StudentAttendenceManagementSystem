@@ -83,16 +83,22 @@ class KitchenDashboardController extends GetxController {
       }
 
       final dynamic body = response.data;
-      final dynamic payload =
-          body is Map && body["data"] is Map ? body["data"] : body;
-      if (payload is! Map || payload["students"] is! List) {
+      final dynamic payload = body is Map && body["data"] is Map
+          ? body["data"]
+          : body;
+      final dynamic rowsPayload = payload is Map && payload["students"] is List
+          ? payload["students"]
+          : body is Map && body["data"] is List
+              ? body["data"]
+              : null;
+      if (rowsPayload is! List) {
         forecastStudents.clear();
         errorToast("Invalid meal forecast response".tr);
         return;
       }
 
       final parsedStudents = <MealForecastStudentModel>[];
-      for (final row in payload["students"] as List) {
+      for (final row in rowsPayload) {
         if (row is! Map) {
           forecastStudents.clear();
           errorToast("Invalid meal forecast response".tr);

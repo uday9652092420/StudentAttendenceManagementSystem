@@ -35,6 +35,7 @@ class EndPoints {
   static const kitchenDashboard = "kitchen-meal-forecast/dashboard";
   static const kitchenStudents = "kitchen-meal-forecast/students";
   static const kitchenForecast = "kitchen-meal-forecast/forecast";
+  static const kitchenCheckIn = "kitchen-meal-forecast/check-in";
 
   static const sponsorDashboard = "sponsor-dashboard";
   static const String staffAttendanceSessions =

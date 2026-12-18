@@ -15,6 +15,14 @@ class TakeAttendanceController extends GetxController {
   RxString selectedFloorId = "".obs;
   RxString floorName = "".obs;
   RxBool isSaving = false.obs;
+  Rx<DateTime> attendanceDate = DateTime.now().obs;
+
+  RxString selectedCourseId = "".obs;
+  RxString selectedClassId = "".obs;
+  RxList<Map<String, dynamic>> courses = <Map<String, dynamic>>[].obs;
+  RxList<Map<String, dynamic>> classes = <Map<String, dynamic>>[].obs;
+  final RxList<Map<String, dynamic>> rosterOptions =
+      <Map<String, dynamic>>[].obs;
 
   RxList<HostelFloorModel> floors = <HostelFloorModel>[].obs;
 
@@ -29,10 +37,91 @@ class TakeAttendanceController extends GetxController {
     blockId.value = args["blockId"] ?? "";
     blockName.value = args["blockName"] ?? "";
 
+    final suppliedDate = args["attendanceDate"];
+    if (suppliedDate is DateTime) {
+      attendanceDate.value = suppliedDate;
+    } else if (suppliedDate is String) {
+      attendanceDate.value = DateTime.tryParse(suppliedDate) ?? DateTime.now();
+    }
+
     selectedFloorId.value = args["floorId"] ?? "";
     floorName.value = args["floorName"] ?? "";
 
     loadBlockFloors();
+  }
+
+  List<Map<String, dynamic>> _extractList(dynamic value) {
+    if (value is List) {
+      return value
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    }
+    if (value is Map) {
+      for (final key in const ["data", "items", "courses", "classes", "rows"]) {
+        final result = _extractList(value[key]);
+        if (result.isNotEmpty) return result;
+      }
+    }
+    return <Map<String, dynamic>>[];
+  }
+
+  Future<void> loadCourses() async {
+    try {
+      final response = await repository.getFloorStudents(
+        buildingId: blockId.value,
+        floorId: selectedFloorId.value,
+      );
+      if (response?.statusCode != 200) return;
+
+      rosterOptions.assignAll(_extractList(response!.data));
+      final uniqueCourses = <String, Map<String, dynamic>>{};
+      for (final student in rosterOptions) {
+        final id = (student["course_id"] ?? student["courseId"] ?? "")
+            .toString();
+        final name = (student["course_name"] ?? student["courseName"] ?? "")
+            .toString();
+        if (id.isNotEmpty) {
+          uniqueCourses[id] = {"id": id, "name": name};
+        }
+      }
+      courses.assignAll(uniqueCourses.values);
+      _refreshClassesForCourse();
+    } catch (_) {
+      courses.clear();
+      classes.clear();
+    }
+  }
+
+  Future<void> changeCourse(String? courseId) async {
+    selectedCourseId.value = courseId ?? "";
+    selectedClassId.value = "";
+    _refreshClassesForCourse();
+    await loadStudents();
+  }
+
+  void _refreshClassesForCourse() {
+    final uniqueClasses = <String, Map<String, dynamic>>{};
+    for (final student in rosterOptions) {
+      final courseId = (student["course_id"] ?? student["courseId"] ?? "")
+          .toString();
+      if (selectedCourseId.isNotEmpty && courseId != selectedCourseId.value) {
+        continue;
+      }
+      final id = (student["class_id"] ?? student["classId"] ?? "")
+          .toString();
+      final name = (student["class_name"] ?? student["className"] ?? "")
+          .toString();
+      if (id.isNotEmpty) {
+        uniqueClasses[id] = {"id": id, "name": name};
+      }
+    }
+    classes.assignAll(uniqueClasses.values);
+  }
+
+  Future<void> changeClass(String? classId) async {
+    selectedClassId.value = classId ?? "";
+    await loadStudents();
   }
 
   Future<void> loadBlockFloors() async {
@@ -56,49 +145,53 @@ class TakeAttendanceController extends GetxController {
       floorName.value = floors.first.floorLabel;
     }
 
+    await loadCourses();
     await loadStudents();
   }
 
   Future<void> loadStudents() async {
     students.clear();
 
-    final attendanceDate = DateTime.now().subtract(const Duration(days: 1));
+    final date = DateFormat("yyyy-MM-dd").format(attendanceDate.value);
 
-    final date = DateFormat("yyyy-MM-dd").format(attendanceDate);
+    final rosterResponse = await repository.getFloorStudents(
+      buildingId: blockId.value,
+      floorId: selectedFloorId.value,
+      courseId: selectedCourseId.value,
+      classId: selectedClassId.value,
+    );
+    if (rosterResponse == null || rosterResponse.statusCode != 200) return;
 
-    final response = await repository.getFloorAttendance(
+    final roster = _extractList(rosterResponse.data);
+    students.assignAll(roster.map(StudentAttendanceModel.fromJson));
+
+    // A new date has no session yet, so a null saved-session response is valid.
+    // Overlay existing statuses when a session already exists.
+    final savedResponse = await repository.getFloorAttendance(
       buildingId: blockId.value,
       floorId: selectedFloorId.value,
       date: date,
     );
-
-    if (response == null) return;
-
-    if (response.data == null) {
-      students.clear();
-      return;
+    final savedData = savedResponse?.statusCode == 200
+        ? savedResponse?.data
+        : null;
+    final savedEntries = savedData is Map ? savedData["entries"] : null;
+    if (savedEntries is List) {
+      final byStudentId = <String, Map<String, dynamic>>{
+        for (final entry in savedEntries.whereType<Map>())
+          (entry["student_id"] ?? entry["studentId"]).toString():
+              Map<String, dynamic>.from(entry),
+      };
+      for (final student in students) {
+        final saved = byStudentId[student.studentId];
+        if (saved != null) {
+          final restored = StudentAttendanceModel.fromJson(saved);
+          student.status = restored.status;
+          student.remarks = restored.remarks;
+        }
+      }
+      students.refresh();
     }
-
-    final data = response.data;
-
-    if (data["entries"] == null) {
-      students.clear();
-      return;
-    }
-    print(response.data);
-
-    print(response.data["entries"]);
-
-    final List entries = data["entries"];
-    students.assignAll(
-      entries
-          .map<StudentAttendanceModel>(
-            (e) => StudentAttendanceModel.fromJson(
-              Map<String, dynamic>.from(e as Map),
-            ),
-          )
-          .toList(),
-    );
   }
 
   String _statusToApi(String status) {
@@ -131,6 +224,7 @@ class TakeAttendanceController extends GetxController {
 
     selectedFloorId.value = floor.id;
 
+    await loadCourses();
     await loadStudents();
   }
 
@@ -150,7 +244,7 @@ class TakeAttendanceController extends GetxController {
 
     try {
       final body = {
-        "attendanceDate": DateFormat("yyyy-MM-dd").format(DateTime.now()),
+        "attendanceDate": DateFormat("yyyy-MM-dd").format(attendanceDate.value),
         "buildingId": blockId.value,
         "floorId": selectedFloorId.value,
         "entries": students.map((student) {

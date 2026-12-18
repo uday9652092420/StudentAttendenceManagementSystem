@@ -59,7 +59,7 @@ class KitchenRepository {
     Map<String, dynamic> body,
   ) async {
     return await ApiService.post(
-      "kitchen-meal-forecast/check-in",
+      EndPoints.kitchenCheckIn,
       body,
     );
   }

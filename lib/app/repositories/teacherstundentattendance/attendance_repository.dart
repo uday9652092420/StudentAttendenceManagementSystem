@@ -5,15 +5,19 @@ import 'package:my_new_app/app/services/endpoints.dart';
 
 class AttendanceRepository {
   Future<Response?> checkInStaffAttendance({
-    required String qrData,
+    String? qrData,
+    String? classroomId,
     required String requestId,
   }) async {
+    final body = <String, dynamic>{
+      "requestId": requestId,
+      if (qrData != null && qrData.trim().isNotEmpty) "qrData": qrData,
+      if (classroomId != null && classroomId.trim().isNotEmpty)
+        "classroomId": classroomId,
+    };
     final response = await ApiService.post(
       EndPoints.staffAttendanceCheckIn,
-      {
-        "qrData": qrData,
-        "requestId": requestId,
-      },
+      body,
     );
 
     return response as Response?;

@@ -11,7 +11,6 @@ class TakeAttendanceView extends GetView<TakeAttendanceController> {
 
   @override
   Widget build(BuildContext context) {
-    final String currentDate = DateFormat('dd MMM yyyy').format(DateTime.now());
     return Scaffold(
       backgroundColor: Colors.white, // full white background
       appBar: AppBar(
@@ -90,7 +89,8 @@ class TakeAttendanceView extends GetView<TakeAttendanceController> {
                     children: [
                       TextFormField(
                         readOnly: true,
-                        initialValue: currentDate,
+                        initialValue: DateFormat('dd MMM yyyy')
+                            .format(controller.attendanceDate.value),
                         decoration: InputDecoration(
                           labelText: "Date".tr,
                           labelStyle: const TextStyle(color: Colors.black),
@@ -140,7 +140,61 @@ class TakeAttendanceView extends GetView<TakeAttendanceController> {
                             }
                           },
                         ),
-                      )
+                      ),
+                      const SizedBox(height: 12),
+                      Obx(
+                        () => DropdownButtonFormField<String>(
+                          value: controller.selectedCourseId.value.isEmpty
+                              ? null
+                              : controller.selectedCourseId.value,
+                          decoration: InputDecoration(
+                            labelText: "Course".tr,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          items: [
+                            DropdownMenuItem<String>(
+                              value: "",
+                              child: Text("All Courses".tr),
+                            ),
+                            ...controller.courses.map(
+                              (course) => DropdownMenuItem<String>(
+                                value: _itemId(course),
+                                child: Text(_itemName(course)),
+                              ),
+                            ),
+                          ],
+                          onChanged: controller.changeCourse,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Obx(
+                        () => DropdownButtonFormField<String>(
+                          value: controller.selectedClassId.value.isEmpty
+                              ? null
+                              : controller.selectedClassId.value,
+                          decoration: InputDecoration(
+                            labelText: "Class".tr,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          items: [
+                            DropdownMenuItem<String>(
+                              value: "",
+                              child: Text("All Classes".tr),
+                            ),
+                            ...controller.classes.map(
+                              (item) => DropdownMenuItem<String>(
+                                value: _itemId(item),
+                                child: Text(_itemName(item)),
+                              ),
+                            ),
+                          ],
+                          onChanged: controller.changeClass,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -366,6 +420,14 @@ class TakeAttendanceView extends GetView<TakeAttendanceController> {
         ),
       ],
     );
+  }
+
+  String _itemId(Map<String, dynamic> item) {
+    return (item["id"] ?? item["courseId"] ?? item["course_id"] ?? item["classId"] ?? item["class_id"] ?? "").toString();
+  }
+
+  String _itemName(Map<String, dynamic> item) {
+    return (item["name"] ?? item["courseName"] ?? item["course_name"] ?? item["className"] ?? item["class_name"] ?? item["label"] ?? "").toString();
   }
 
   Widget _countText(String title, String value) {

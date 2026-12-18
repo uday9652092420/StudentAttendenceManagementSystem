@@ -278,7 +278,8 @@ class StaffAttendanceSessionController extends GetxController
   String? _readScheduleItemId(dynamic period) {
     if (period is! Map) return null;
     final value = period["timetableScheduleItemId"] ??
-        period["timetable_schedule_item_id"];
+        period["timetable_schedule_item_id"] ??
+        period["id"];
     if (value == null || value.toString().trim().isEmpty) return null;
     return value.toString();
   }

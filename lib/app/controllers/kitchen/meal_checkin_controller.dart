@@ -70,6 +70,7 @@ class MealCheckinController extends GetxController {
         "mealType": mealController.text.toLowerCase(),
         "checkedInBy": "Kitchen Supervisor",
         "source": "mobile",
+        "consumed": true,
       };
 
       print(body);

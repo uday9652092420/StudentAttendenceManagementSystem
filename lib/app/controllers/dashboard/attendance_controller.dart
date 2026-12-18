@@ -326,7 +326,8 @@ class AttendanceController extends GetxController {
       final currentPeriod = value["currentPeriod"];
       if (currentPeriod is Map) {
         final currentId = currentPeriod["timetableScheduleItemId"] ??
-            currentPeriod["timetable_schedule_item_id"];
+            currentPeriod["timetable_schedule_item_id"] ??
+            currentPeriod["id"];
         if (currentId != null && currentId.toString().trim().isNotEmpty) {
           return currentId.toString();
         }
@@ -339,7 +340,8 @@ class AttendanceController extends GetxController {
                   periodData["active"] == true ||
                   periodData["status"]?.toString().toUpperCase() == "ACTIVE")) {
             final currentId = periodData["timetableScheduleItemId"] ??
-                periodData["timetable_schedule_item_id"];
+                periodData["timetable_schedule_item_id"] ??
+                periodData["id"];
             if (currentId != null && currentId.toString().trim().isNotEmpty) {
               return currentId.toString();
             }

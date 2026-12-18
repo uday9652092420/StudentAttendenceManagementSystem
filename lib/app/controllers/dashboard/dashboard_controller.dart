@@ -117,17 +117,25 @@ class DashboardController extends GetxController {
     _isCheckingIn = true;
     print("QR SCANNED");
     try {
-      final Map<String, dynamic> data = jsonDecode(qrData);
-
-      final String classroomId =
-          (data["classroomId"] ?? data["classroom_id"] ?? data["id"])
-                  ?.toString() ??
-              "";
+      final decoded = jsonDecode(qrData);
+      final data = decoded is Map ? Map<String, dynamic>.from(decoded) : {};
+      final classroomId = (data["classroomId"] ??
+                  data["classroom_id"] ??
+                  data["id"])
+              ?.toString()
+              .trim() ??
+          "";
 
       await _checkInTeacher(qrData, classroomId);
     } catch (e) {
-      print("QR ERROR => $e");
-      errorToast("Invalid QR Code".tr);
+      // Some classroom QR codes contain the classroom ID as plain text.
+      final classroomId = qrData.trim();
+      if (classroomId.isNotEmpty) {
+        await _checkInTeacher(qrData, classroomId);
+      } else {
+        print("QR ERROR => $e");
+        errorToast("Invalid QR Code".tr);
+      }
     } finally {
       _isCheckingIn = false;
     }
@@ -138,6 +146,7 @@ class DashboardController extends GetxController {
     try {
       final checkInResponse = await repository.checkInStaffAttendance(
         qrData: qrData,
+        classroomId: classroomId,
         requestId: requestId,
       );
       final checkInBody = checkInResponse?.data;
@@ -288,7 +297,8 @@ class DashboardController extends GetxController {
                 period["active"] == true ||
                 period["status"]?.toString().toUpperCase() == "ACTIVE")) {
           final id = period["timetableScheduleItemId"] ??
-              period["timetable_schedule_item_id"];
+              period["timetable_schedule_item_id"] ??
+              period["id"];
           if (id != null && id.toString().trim().isNotEmpty) {
             return id.toString();
           }
@@ -306,7 +316,8 @@ class DashboardController extends GetxController {
     final currentPeriod = data["currentPeriod"];
     if (currentPeriod is Map) {
       final id = currentPeriod["timetableScheduleItemId"] ??
-          currentPeriod["timetable_schedule_item_id"];
+          currentPeriod["timetable_schedule_item_id"] ??
+          currentPeriod["id"];
       if (id != null && id.toString().trim().isNotEmpty) return id.toString();
     }
     final periods = data["periods"];
@@ -317,7 +328,8 @@ class DashboardController extends GetxController {
                 period["active"] == true ||
                 period["status"]?.toString().toUpperCase() == "ACTIVE")) {
           final id = period["timetableScheduleItemId"] ??
-              period["timetable_schedule_item_id"];
+              period["timetable_schedule_item_id"] ??
+              period["id"];
           if (id != null && id.toString().trim().isNotEmpty) {
             return id.toString();
           }

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 class MealForecastStudentModel {
   final String studentId;
   final String studentCode;
+  final String rollNo;
   final String displayStudentId;
   final String studentName;
   final String studentNameUrdu;
@@ -15,6 +16,7 @@ class MealForecastStudentModel {
   MealForecastStudentModel({
     required this.studentId,
     required this.studentCode,
+    required this.rollNo,
     required this.displayStudentId,
     required this.studentName,
     required this.studentNameUrdu,
@@ -29,10 +31,22 @@ class MealForecastStudentModel {
     return MealForecastStudentModel(
       studentId: (json["student_id"] ?? json["studentId"] ?? json["id"] ?? "")
           .toString(),
-      studentCode:
-          (json["student_code"] ?? json["studentCode"] ?? "").toString(),
+      studentCode: (json["student_code"] ??
+              json["studentCode"] ??
+              json["rollNo"] ??
+              json["roll_no"] ??
+              "")
+          .toString(),
+      rollNo: (json["rollNo"] ??
+              json["roll_no"] ??
+              json["student_code"] ??
+              json["studentCode"] ??
+              "")
+          .toString(),
       displayStudentId: (json["display_student_id"] ??
               json["displayStudentId"] ??
+              json["rollNo"] ??
+              json["roll_no"] ??
               json["student_code"] ??
               json["studentCode"] ??
               json["student_id"] ??

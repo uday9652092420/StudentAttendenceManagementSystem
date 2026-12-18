@@ -251,8 +251,18 @@ class KitchenDashboardView extends GetView<KitchenDashboardController> {
                                   const SizedBox(height: 4),
                                   Text(
                                     "${"Roll No".tr}: "
-                                    "${student.displayStudentId}",
+                                    "${student.rollNo.isNotEmpty ? student.rollNo : student.displayStudentId}",
                                   ),
+                                  if (student.courseName.isNotEmpty ||
+                                      student.className.isNotEmpty)
+                                    Text(
+                                      [
+                                        if (student.courseName.isNotEmpty)
+                                          student.courseName,
+                                        if (student.className.isNotEmpty)
+                                          student.className,
+                                      ].join(" - "),
+                                    ),
                                 ],
                               ),
                             ),

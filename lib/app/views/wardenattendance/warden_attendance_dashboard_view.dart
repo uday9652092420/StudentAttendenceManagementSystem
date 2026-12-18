@@ -307,6 +307,7 @@ class WardenAttendanceDashboardView
                                             .selectedBlock.value!.blockName,
                                         "floorId": summary.floorId,
                                         "floorName": summary.floorName,
+                                        "attendanceDate": controller.selectedDate.value,
                                       },
                                     );
                                   },
@@ -381,6 +382,7 @@ class WardenAttendanceDashboardView
                 arguments: {
                   "blockId": controller.selectedBlock.value?.id,
                   "blockName": controller.selectedBlock.value?.blockName,
+                  "attendanceDate": controller.selectedDate.value,
                 },
               );
             },

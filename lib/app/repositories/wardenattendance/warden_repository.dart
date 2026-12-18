@@ -43,9 +43,30 @@ class WardenRepository {
   Future<Response?> getFloorStudents({
     required String buildingId,
     required String floorId,
+    String? courseId,
+    String? classId,
   }) async {
     return await ApiService.get(
       "${EndPoints.floorwisestudents}$buildingId/$floorId",
+      queryParameters: {
+        if (courseId != null && courseId.isNotEmpty) "courseId": courseId,
+        if (classId != null && classId.isNotEmpty) "classId": classId,
+      },
+      rethrowErrors: true,
+    );
+  }
+
+  Future<Response?> getCourses() async {
+    return await ApiService.get(
+      EndPoints.masjidAttendanceCourses,
+      rethrowErrors: true,
+    );
+  }
+
+  Future<Response?> getClassesByCourse(String courseId) async {
+    return await ApiService.get(
+      "${EndPoints.masjidAttendanceClassesByCourse}/$courseId",
+      rethrowErrors: true,
     );
   }
 
