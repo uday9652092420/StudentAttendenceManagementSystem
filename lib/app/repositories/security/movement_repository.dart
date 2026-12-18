@@ -22,7 +22,7 @@ class GatePassRepository {
     return await ApiService.post(
       EndPoints.saveMovement,
       body,
-      requireAuthToken: false,
+      requireAuthToken: true,
     );
   }
 
@@ -32,7 +32,7 @@ class GatePassRepository {
   ) async {
     return await ApiService.get(
       "${EndPoints.updateMovement}/$movementId",
-      requireAuthToken: false,
+      requireAuthToken: true,
     );
   }
 
@@ -42,7 +42,7 @@ class GatePassRepository {
   ) async {
     return await ApiService.get(
       "${EndPoints.getGatePassDetails}$gatePassId",
-      requireAuthToken: false,
+      requireAuthToken: true,
     );
   }
 
@@ -54,7 +54,7 @@ class GatePassRepository {
     return await ApiService.put(
       "${EndPoints.updateMovement}/$movementId",
       body,
-      requireAuthToken: false,
+      requireAuthToken: true,
     );
   }
 }

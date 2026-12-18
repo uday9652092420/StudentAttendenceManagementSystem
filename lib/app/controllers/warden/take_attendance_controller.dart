@@ -113,7 +113,7 @@ class TakeAttendanceController extends GetxController {
         return "leave";
 
       case "Out Pass":
-        return "outpass";
+        return "out_pass";
 
       default:
         return "present";

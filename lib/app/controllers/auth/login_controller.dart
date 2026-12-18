@@ -7,14 +7,16 @@ import 'package:my_new_app/app/helpers/role_module_helper.dart';
 import 'package:my_new_app/app/helpers/shared_preferences.dart';
 import 'package:my_new_app/app/models/dashboard/login_model.dart';
 import 'package:my_new_app/app/repositories/auth_repository.dart';
-import 'package:my_new_app/app/services/api_service.dart';
 import '../../routes/app_routes.dart';
 
 class LoginController extends GetxController {
+  LoginController({AuthRepository? authRepository})
+      : authRepository = authRepository ?? AuthRepository();
+
   String username = "";
   String password = "";
 
-  final AuthRepository authRepository = AuthRepository();
+  final AuthRepository authRepository;
   final RxBool isLoading = false.obs;
   final RxBool isPasswordVisible = false.obs;
 
@@ -247,7 +249,7 @@ class LoginController extends GetxController {
     await SharedPrefsHelper.setString("userId", userId);
 
     if (roleName.isNotEmpty) {
-      final selectedRoleRoute = RoleModuleHelper.routeForRoleName(roleName);
+      final selectedRoleRoute = _routeForRoleName(roleName);
       if (selectedRoleRoute != null) {
         successToast("Login Successful".tr);
         if (selectedRoleName != null) {
@@ -291,7 +293,7 @@ class LoginController extends GetxController {
 
       final roleMasterName =
           RoleModuleHelper.roleNameFromMasterEntry(roleMasterRole);
-      final roleMasterRoute = RoleModuleHelper.routeForRoleName(roleMasterName);
+      final roleMasterRoute = _routeForRoleName(roleMasterName);
       if (roleMasterRoute != null) {
         successToast("Login Successful".tr);
         Get.offAllNamed(roleMasterRoute);
@@ -299,48 +301,31 @@ class LoginController extends GetxController {
       }
     }
 
-    late final List<String> permittedMenuCodes;
-    try {
-      permittedMenuCodes = await _loadPermittedMenuCodes();
-    } catch (_) {
-      await SharedPrefsHelper.clearAuthState();
-      rethrow;
-    }
-    await SharedPrefsHelper.setList(
-      "permittedMenuCodes",
-      permittedMenuCodes,
-    );
-
+    final permittedMenuCodes = await _loadAndSavePermittedMenuCodes();
     successToast("Login Successful".tr);
     _navigateForRole(permittedMenuCodes);
   }
 
-  Future<void> _clearSessionState() async {
-    await SharedPrefsHelper.clearAuthState();
+  String? _routeForRoleName(String roleName) {
+    return RoleModuleHelper.routeForRoleName(roleName);
   }
 
-  Future<List<String>> _loadPermittedMenuCodes() async {
-    final response = await ApiService.get(
-      "menus/module-matrix/all",
-      requireAuthToken: true,
-      rethrowErrors: true,
-    );
-    if (response == null || response.statusCode != 200) {
-      throw StateError("Unable to load permitted modules.");
+  Future<List<String>> _loadAndSavePermittedMenuCodes() async {
+    try {
+      final permittedMenuCodes = await authRepository.getPermittedMenuCodes();
+      await SharedPrefsHelper.setList(
+        "permittedMenuCodes",
+        permittedMenuCodes,
+      );
+      return permittedMenuCodes;
+    } catch (_) {
+      await SharedPrefsHelper.clearAuthState();
+      rethrow;
     }
-    final data = response.data;
-    final root = data is Map && data["data"] is List ? data["data"] : data;
-    if (root is! List) {
-      throw StateError("Invalid permitted modules response.");
-    }
-    return root
-        .whereType<Map>()
-        .where(
-            (item) => item["isModuleEnabled"] == true && item["read"] == true)
-        .map((item) => item["menuCode"]?.toString() ?? "")
-        .where((code) => code.trim().isNotEmpty)
-        .toSet()
-        .toList();
+  }
+
+  Future<void> _clearSessionState() async {
+    await SharedPrefsHelper.clearAuthState();
   }
 
   void _navigateForRole(List<String> menuCodes) {

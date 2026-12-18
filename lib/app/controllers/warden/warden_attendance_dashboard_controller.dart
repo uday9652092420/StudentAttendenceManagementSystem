@@ -187,7 +187,9 @@ class WardenAttendanceDashboardController extends GetxController {
             entries.where((e) => e["attendance_status"] == "leave").length;
 
         final outPass =
-            entries.where((e) => e["attendance_status"] == "outpass").length;
+            entries.where((e) =>
+                e["attendance_status"] == "out_pass" ||
+                e["attendance_status"] == "outpass").length;
 
         floorSummary.add(
           FloorAttendanceSummary(

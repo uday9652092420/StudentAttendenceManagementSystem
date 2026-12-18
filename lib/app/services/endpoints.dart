@@ -10,7 +10,7 @@ class EndPoints {
   static const saveMovement = 'hostel-in-out-movements';
 
   // Warden attendance
-  static const saveAttendance = "attendance/periodwise";
+  static const saveAttendance = "hostel-night-attendance";
 
   // Get/Update Movement
   static const updateMovement = 'hostel-in-out-movements';
@@ -33,6 +33,7 @@ class EndPoints {
   // Kitchen
   static const kitchenStudentByQr = "kitchen-meal-forecast/qr/student/";
   static const kitchenDashboard = "kitchen-meal-forecast/dashboard";
+  static const kitchenStudents = "kitchen-meal-forecast/students";
   static const kitchenForecast = "kitchen-meal-forecast/forecast";
 
   static const sponsorDashboard = "sponsor-dashboard";

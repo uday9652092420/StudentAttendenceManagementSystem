@@ -104,8 +104,9 @@ class RoleModuleHelper {
     if (normalizedRole.contains("kitchen")) {
       return Routes.kitchenDashboard;
     }
-    if (normalizedRole.contains("masjid") &&
-        normalizedRole.contains("incharge")) {
+    if (normalizedRole == "masjid" ||
+        normalizedRole == "masjidincharge" ||
+        normalizedRole == "masjidincharg") {
       return Routes.masjidDashboard;
     }
     if (normalizedRole.contains("sponsor")) {

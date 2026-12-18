@@ -55,6 +55,7 @@ class StudentAttendanceModel {
       status: switch (apiStatus) {
         "absent" => "Absent",
         "leave" => "Leave",
+        "out_pass" => "Out Pass",
         "outpass" => "Out Pass",
         _ => "Present",
       },

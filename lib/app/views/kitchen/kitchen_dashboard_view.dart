@@ -2,10 +2,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:intl/intl.dart';
 import 'package:my_new_app/app/helpers/shared_preferences.dart';
 import 'package:my_new_app/app/custome_widgets/app_language_switcher.dart';
+import 'package:my_new_app/app/models/kitchen/kitchen_roster_student_model.dart';
 import 'package:my_new_app/app/routes/app_routes.dart';
 import 'package:my_new_app/app/theme/app_theme.dart';
 
@@ -227,18 +227,82 @@ class KitchenDashboardView extends GetView<KitchenDashboardController> {
                 return Column(
                   children: controller.forecastStudents.map((student) {
                     return Card(
-                      child: ListTile(
-                        title: Text(
-                          student.displayName,
-                          textDirection: Get.locale?.languageCode == "ur"
-                              ? ui.TextDirection.rtl
-                              : ui.TextDirection.ltr,
-                          textAlign: Get.locale?.languageCode == "ur"
-                              ? TextAlign.right
-                              : TextAlign.left,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
                         ),
-                        subtitle: Text(
-                          "${"Student ID".tr}: ${student.displayStudentId}",
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    student.displayName,
+                                    textDirection:
+                                        Get.locale?.languageCode == "ur"
+                                            ? ui.TextDirection.rtl
+                                            : ui.TextDirection.ltr,
+                                    textAlign: Get.locale?.languageCode == "ur"
+                                        ? TextAlign.right
+                                        : TextAlign.left,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    "${"Roll No".tr}: "
+                                    "${student.displayStudentId}",
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            PopupMenuButton<bool>(
+                              enabled: !student.isSavingStatus,
+                              onSelected: (consumed) =>
+                                  controller.updateForecastStudentStatus(
+                                student,
+                                consumed,
+                              ),
+                              itemBuilder: (_) => [
+                                PopupMenuItem(
+                                  value: true,
+                                  child: Text("Consumed".tr),
+                                ),
+                                PopupMenuItem(
+                                  value: false,
+                                  child: Text("Not Consumed".tr),
+                                ),
+                              ],
+                              child: Chip(
+                                avatar: student.isSavingStatus
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : Icon(
+                                        student.hasSavedStatus
+                                            ? student.consumed
+                                                ? Icons.check_circle
+                                                : Icons.cancel_outlined
+                                            : Icons.edit_outlined,
+                                        size: 18,
+                                      ),
+                                label: Text(
+                                  student.isSavingStatus
+                                      ? "Saving Meal Statuses".tr
+                                      : student.hasSavedStatus
+                                          ? student.consumed
+                                              ? "Consumed".tr
+                                              : "Not Consumed".tr
+                                          : "Update Status".tr,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );
@@ -248,57 +312,40 @@ class KitchenDashboardView extends GetView<KitchenDashboardController> {
 
               const SizedBox(height: 25),
 
-              /// Scan Button
+              /// Load Student Roster
               SizedBox(
                 width: double.infinity,
                 height: 55,
-                child: ElevatedButton.icon(
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: Text(
-                    "Scan Student QR".tr,
-                    style: TextStyle(fontSize: 18),
-                  ),
-                  onPressed: () {
-                    _openScanner();
-                  },
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              /// Upload QR
-              SizedBox(
-                width: double.infinity,
-                height: 55,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                  ),
-                  icon: const Icon(Icons.photo_library),
-                  label: Text(
-                    "Upload QR Image".tr,
-                    style: TextStyle(fontSize: 18),
-                  ),
-                  onPressed: () {
-                    controller.pickQrFromGallery();
-                  },
-                ),
-              ),
-
-              const SizedBox(height: 25),
-
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  "Recent Scans".tr,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
+                child: Obx(
+                  () => ElevatedButton.icon(
+                    icon: controller.isStudentsLoading.value
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.people_alt_outlined),
+                    label: Text(
+                      controller.isStudentsLoading.value
+                          ? "Loading Students".tr
+                          : "Load Students".tr,
+                      style: const TextStyle(fontSize: 18),
+                    ),
+                    onPressed: controller.isStudentsLoading.value ||
+                            controller.isSavingStudentStatuses.value
+                        ? null
+                        : controller.loadStudents,
                   ),
                 ),
               ),
 
               const SizedBox(height: 12),
+              _loadedStudentsSection(),
+
+              const SizedBox(height: 25),
 
               controller.recentScans.isEmpty
                   ? Center(
@@ -372,68 +419,117 @@ class KitchenDashboardView extends GetView<KitchenDashboardController> {
     );
   }
 
-  void _openScanner() {
-    bool scanned = false;
-
-    Get.bottomSheet(
-      Container(
-        height: Get.height * .85,
-        decoration: const BoxDecoration(
-          color: Colors.black,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(25),
+  Widget _loadedStudentsSection() {
+    return Obx(() {
+      if (controller.isStudentsLoading.value) {
+        return const Padding(
+          padding: EdgeInsets.all(16),
+          child: Center(child: CircularProgressIndicator()),
+        );
+      }
+      if (!controller.hasLoadedStudents.value) {
+        return const SizedBox.shrink();
+      }
+      if (controller.loadedStudents.isEmpty) {
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text("No Students Found".tr),
           ),
-        ),
-        child: Stack(
-          children: [
-            MobileScanner(
-              controller: controller.scannerController,
-              onDetect: (capture) {
-                if (scanned) return;
+        );
+      }
 
-                scanned = true;
-
-                final barcode = capture.barcodes.first;
-
-                final code = barcode.rawValue;
-
-                if (code == null) return;
-
-                Get.back();
-
-                controller.handleScannedData(code);
-              },
+      final hasUnsavedStatuses =
+          controller.loadedStudents.any((student) => !student.isSaved);
+      return Column(
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              "Loaded Students".tr,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
             ),
-            Center(
-              child: Container(
-                width: 260,
-                height: 260,
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: Colors.white,
-                    width: 4,
+          ),
+          const SizedBox(height: 8),
+          ...controller.loadedStudents.map(_studentStatusCard),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton.icon(
+              icon: controller.isSavingStudentStatuses.value
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.save_outlined),
+              label: Text(
+                controller.isSavingStudentStatuses.value
+                    ? "Saving Meal Statuses".tr
+                    : hasUnsavedStatuses
+                        ? "Save Meal Statuses".tr
+                        : "All Statuses Saved".tr,
+              ),
+              onPressed: hasUnsavedStatuses &&
+                      !controller.isSavingStudentStatuses.value
+                  ? controller.saveStudentStatuses
+                  : null,
+            ),
+          ),
+        ],
+      );
+    });
+  }
+
+  Widget _studentStatusCard(KitchenRosterStudentModel student) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    student.displayName,
+                    textDirection: Get.locale?.languageCode == "ur"
+                        ? ui.TextDirection.rtl
+                        : ui.TextDirection.ltr,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  borderRadius: BorderRadius.circular(18),
-                ),
+                  const SizedBox(height: 4),
+                  Text("${"Roll No".tr}: ${student.rollNo}"),
+                  if (student.isSaved)
+                    Text(
+                      "Saved".tr,
+                      style: const TextStyle(color: Colors.green),
+                    ),
+                ],
               ),
             ),
-            Positioned(
-              top: 40,
-              right: 20,
-              child: IconButton(
-                icon: const Icon(
-                  Icons.close,
-                  color: Colors.white,
+            const SizedBox(width: 8),
+            Obx(
+              () => FilterChip(
+                avatar: Icon(
+                  student.consumed ? Icons.check_circle : Icons.cancel_outlined,
+                  size: 18,
                 ),
-                onPressed: () {
-                  Get.back();
-                },
+                label: Text(
+                  student.consumed ? "Consumed".tr : "Not Consumed".tr,
+                ),
+                selected: student.consumed,
+                onSelected: controller.isSavingStudentStatuses.value
+                    ? null
+                    : (consumed) =>
+                        controller.toggleConsumed(student, consumed),
               ),
             ),
           ],
         ),
       ),
-      isScrollControlled: true,
     );
   }
 

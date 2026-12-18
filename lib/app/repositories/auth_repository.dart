@@ -16,6 +16,33 @@ class AuthRepository {
     );
   }
 
+  Future<List<String>> getPermittedMenuCodes() async {
+    final response = await ApiService.get(
+      "menus/module-matrix/all",
+      requireAuthToken: true,
+      rethrowErrors: true,
+    );
+    if (response == null || response.statusCode != 200) {
+      throw StateError("Unable to load permitted modules.");
+    }
+
+    final data = response.data;
+    final root = data is Map && data["data"] is List ? data["data"] : data;
+    if (root is! List) {
+      throw StateError("Invalid permitted modules response.");
+    }
+
+    return root
+        .whereType<Map>()
+        .where(
+          (item) => item["isModuleEnabled"] == true && item["read"] == true,
+        )
+        .map((item) => item["menuCode"]?.toString() ?? "")
+        .where((code) => code.trim().isNotEmpty)
+        .toSet()
+        .toList();
+  }
+
   // Future<void> partnerLogout() async {
   //   await ApiService.post(
   //     EndPoints.apiPostLogout, // ex: partners/logout

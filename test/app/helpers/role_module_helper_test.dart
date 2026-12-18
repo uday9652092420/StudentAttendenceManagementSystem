@@ -10,6 +10,20 @@ void main() {
     );
   });
 
+  test('routes plain Masjid role name to the Masjid dashboard', () {
+    expect(
+      RoleModuleHelper.routeForRoleName('Masjid'),
+      Routes.masjidDashboard,
+    );
+  });
+
+  test('routes Kitchen Supervisor to the Kitchen dashboard', () {
+    expect(
+      RoleModuleHelper.routeForRoleName('Kitchen Supervisor'),
+      Routes.kitchenDashboard,
+    );
+  });
+
   test('matches the selected role by ID in a wrapped role-master response', () {
     final match = RoleModuleHelper.findMatchingRoleMasterEntry(
       {

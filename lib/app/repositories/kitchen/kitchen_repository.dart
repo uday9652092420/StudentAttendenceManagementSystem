@@ -27,6 +27,20 @@ class KitchenRepository {
     );
   }
 
+  Future<Response?> getStudents({
+    required String mealType,
+    required String mealDate,
+  }) async {
+    return await ApiService.get(
+      EndPoints.kitchenStudents,
+      queryParameters: {
+        "mealType": mealType,
+        "mealDate": mealDate,
+      },
+      rethrowErrors: true,
+    );
+  }
+
   Future<Response?> getMealForecast({
     required String mealType,
     required String mealDate,
@@ -37,6 +51,7 @@ class KitchenRepository {
         "mealType": mealType,
         "mealDate": mealDate,
       },
+      rethrowErrors: true,
     );
   }
 

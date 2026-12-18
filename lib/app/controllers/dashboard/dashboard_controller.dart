@@ -6,7 +6,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart';
 
 import 'package:my_new_app/app/helpers/flutter_toast.dart';
-import 'package:my_new_app/app/helpers/shared_preferences.dart';
 import 'package:my_new_app/app/repositories/teacherstundentattendance/attendance_repository.dart';
 import 'package:my_new_app/app/routes/app_routes.dart';
 
@@ -125,15 +124,7 @@ class DashboardController extends GetxController {
                   ?.toString() ??
               "";
 
-      final permittedMenuCodes =
-          await SharedPrefsHelper.getList("permittedMenuCodes");
-      if (permittedMenuCodes.contains("MN06006") ||
-          permittedMenuCodes.contains("MN07012")) {
-        await _checkInTeacher(qrData, classroomId);
-        return;
-      }
-
-      errorToast("A teacher or lecturer role is required for attendance.".tr);
+      await _checkInTeacher(qrData, classroomId);
     } catch (e) {
       print("QR ERROR => $e");
       errorToast("Invalid QR Code".tr);

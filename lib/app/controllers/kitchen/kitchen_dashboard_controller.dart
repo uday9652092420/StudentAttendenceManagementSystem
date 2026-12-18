@@ -1,6 +1,4 @@
-import 'dart:io';
-
-import 'package:flutter/material.dart';
+import 'package:dio/dio.dart' show DioException;
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'dart:convert';
@@ -12,10 +10,14 @@ import 'package:my_new_app/app/helpers/flutter_toast.dart';
 
 import 'package:my_new_app/app/models/kitchen/meal_scan_model.dart';
 import 'package:my_new_app/app/models/kitchen/meal_forecast_student_model.dart';
+import 'package:my_new_app/app/models/kitchen/kitchen_roster_student_model.dart';
 
 import 'package:my_new_app/app/routes/app_routes.dart';
 
 class KitchenDashboardController extends GetxController {
+  KitchenDashboardController({KitchenRepository? repository})
+      : repository = repository ?? KitchenRepository();
+
   /// Loading
   RxBool isLoading = false.obs;
 
@@ -38,11 +40,16 @@ class KitchenDashboardController extends GetxController {
   RxList<MealForecastStudentModel> forecastStudents =
       <MealForecastStudentModel>[].obs;
   RxBool isForecastLoading = false.obs;
+  final RxList<KitchenRosterStudentModel> loadedStudents =
+      <KitchenRosterStudentModel>[].obs;
+  final RxBool isStudentsLoading = false.obs;
+  final RxBool hasLoadedStudents = false.obs;
+  final RxBool isSavingStudentStatuses = false.obs;
 
   /// Scanner
   final MobileScannerController scannerController = MobileScannerController();
 
-  final KitchenRepository repository = KitchenRepository();
+  final KitchenRepository repository;
 
   @override
   void onInit() {
@@ -59,9 +66,19 @@ class KitchenDashboardController extends GetxController {
         mealDate: DateFormat("yyyy-MM-dd").format(DateTime.now()),
       );
 
-      if (response == null || response.statusCode != 200) {
+      if (response == null) {
         forecastStudents.clear();
         errorToast("Unable to load meal forecast".tr);
+        return;
+      }
+      if (response.statusCode != 200) {
+        forecastStudents.clear();
+        final message = _responseMessage(response);
+        errorToast(
+          message == null
+              ? "${"Unable to load meal forecast".tr} (HTTP ${response.statusCode})"
+              : "$message (HTTP ${response.statusCode})",
+        );
         return;
       }
 
@@ -88,6 +105,12 @@ class KitchenDashboardController extends GetxController {
         );
       }
       forecastStudents.assignAll(parsedStudents);
+    } on DioException catch (error) {
+      forecastStudents.clear();
+      errorToast(_dioErrorMessage("Unable to load meal forecast".tr, error));
+    } catch (error) {
+      forecastStudents.clear();
+      errorToast("${"Unable to load meal forecast".tr} $error");
     } finally {
       isForecastLoading.value = false;
     }
@@ -95,12 +118,268 @@ class KitchenDashboardController extends GetxController {
 
   Future<void> changeMeal(String meal) async {
     selectedMeal.value = meal;
+    loadedStudents.clear();
+    hasLoadedStudents.value = false;
     await loadMealForecast();
   }
 
   void refreshLocalizedNames() {
     recentScans.refresh();
     forecastStudents.refresh();
+    loadedStudents.refresh();
+  }
+
+  Future<void> loadStudents() async {
+    if (isStudentsLoading.value || isSavingStudentStatuses.value) return;
+
+    isStudentsLoading.value = true;
+    try {
+      final response = await repository.getStudents(
+        mealType: selectedMeal.value.toLowerCase(),
+        mealDate: DateFormat("yyyy-MM-dd").format(DateTime.now()),
+      );
+      if (response == null || response.statusCode != 200) {
+        final message = _responseMessage(response);
+        errorToast(
+          response?.statusCode == null
+              ? message ?? "Unable to load students.".tr
+              : "${message ?? "Unable to load students.".tr} "
+                  "(HTTP ${response!.statusCode})",
+        );
+        return;
+      }
+
+      final rows = _extractStudentRows(response.data);
+      if (rows == null) {
+        errorToast("Invalid student list response.".tr);
+        return;
+      }
+
+      final students = <KitchenRosterStudentModel>[];
+      for (final row in rows) {
+        if (row is! Map) {
+          errorToast("Invalid student list response.".tr);
+          return;
+        }
+        final student = KitchenRosterStudentModel.fromJson(
+          Map<String, dynamic>.from(row),
+        );
+        if (student.studentId.isEmpty) {
+          errorToast("Student list contains a student without an ID.".tr);
+          return;
+        }
+        students.add(student);
+      }
+
+      loadedStudents.assignAll(students);
+      hasLoadedStudents.value = true;
+      if (students.isEmpty) errorToast("No Students Found".tr);
+    } on DioException catch (error) {
+      errorToast(_dioErrorMessage("Unable to load students.".tr, error));
+    } catch (error) {
+      errorToast("${"Unable to load students.".tr} $error");
+    } finally {
+      isStudentsLoading.value = false;
+    }
+  }
+
+  void toggleConsumed(KitchenRosterStudentModel student, bool consumed) {
+    if (isSavingStudentStatuses.value) return;
+    student
+      ..consumed = consumed
+      ..isSaved = false;
+    loadedStudents.refresh();
+  }
+
+  Future<void> saveStudentStatuses() async {
+    if (isSavingStudentStatuses.value) return;
+    final pendingStudents =
+        loadedStudents.where((student) => !student.isSaved).toList();
+    if (pendingStudents.isEmpty) {
+      errorToast("There are no unsaved meal statuses.".tr);
+      return;
+    }
+
+    isSavingStudentStatuses.value = true;
+    var savedCount = 0;
+    String? failureMessage;
+    final now = DateTime.now();
+    try {
+      for (final student in pendingStudents) {
+        final response = await repository.saveMealAttendance(
+          _mealStatusRequestBody(
+            studentId: student.studentId,
+            studentCode: student.studentCode.isEmpty
+                ? student.rollNo
+                : student.studentCode,
+            studentName: student.studentName,
+            courseName: student.courseName,
+            className: student.className,
+            consumed: student.consumed,
+            savedAt: now,
+          ),
+        );
+
+        final succeeded = response != null &&
+            (response.statusCode == 200 || response.statusCode == 201) &&
+            !(response.data is Map && response.data["success"] == false);
+        if (!succeeded) {
+          failureMessage =
+              _responseMessage(response) ?? "Unable to save meal status.".tr;
+          break;
+        }
+
+        student.isSaved = true;
+        loadedStudents.refresh();
+        savedCount++;
+      }
+    } catch (error) {
+      failureMessage = "${"Unable to save meal status.".tr} $error";
+    } finally {
+      isSavingStudentStatuses.value = false;
+    }
+
+    if (failureMessage == null) {
+      successToast("Meal statuses saved.".tr);
+    } else {
+      errorToast(
+        savedCount == 0
+            ? failureMessage
+            : "$failureMessage ($savedCount of ${pendingStudents.length} saved)",
+      );
+    }
+
+    if (savedCount > 0) await loadDashboard();
+  }
+
+  Future<void> updateForecastStudentStatus(
+    MealForecastStudentModel student,
+    bool consumed,
+  ) async {
+    if (student.isSavingStatus ||
+        (student.hasSavedStatus && student.consumed == consumed)) {
+      return;
+    }
+
+    student.isSavingStatus = true;
+    forecastStudents.refresh();
+    try {
+      final response = await repository.saveMealAttendance(
+        _mealStatusRequestBody(
+          studentId: student.studentId,
+          studentCode: student.studentCode.isEmpty
+              ? student.displayStudentId
+              : student.studentCode,
+          studentName: student.studentName,
+          courseName: student.courseName,
+          className: student.className,
+          consumed: consumed,
+          savedAt: DateTime.now(),
+        ),
+      );
+      final succeeded = response != null &&
+          (response.statusCode == 200 || response.statusCode == 201) &&
+          !(response.data is Map && response.data["success"] == false);
+      if (!succeeded) {
+        errorToast(
+          _responseMessage(response) ?? "Unable to save meal status.".tr,
+        );
+        return;
+      }
+
+      student
+        ..consumed = consumed
+        ..hasSavedStatus = true;
+      successToast("Meal status saved.".tr);
+      await loadDashboard();
+    } on DioException catch (error) {
+      errorToast(_dioErrorMessage("Unable to save meal status.".tr, error));
+    } catch (error) {
+      errorToast("${"Unable to save meal status.".tr} $error");
+    } finally {
+      student.isSavingStatus = false;
+      forecastStudents.refresh();
+    }
+  }
+
+  Map<String, dynamic> _mealStatusRequestBody({
+    required String studentId,
+    required String studentCode,
+    required String studentName,
+    required String courseName,
+    required String className,
+    required bool consumed,
+    required DateTime savedAt,
+  }) {
+    return {
+      "currentDate": DateFormat("yyyy-MM-dd").format(savedAt),
+      "currentTime": DateFormat("HH:mm").format(savedAt),
+      "studentId": studentId,
+      "studentCode": studentCode,
+      "studentName": studentName,
+      "courseName": courseName,
+      "className": className,
+      "mealType": selectedMeal.value.toLowerCase(),
+      "checkedInBy": "Kitchen Supervisor",
+      "source": "mobile",
+      "consumed": consumed,
+    };
+  }
+
+  List<dynamic>? _extractStudentRows(dynamic value, [int depth = 0]) {
+    if (depth > 5) return null;
+    if (value is List) return value;
+    if (value is! Map) return null;
+
+    for (final key in const [
+      "data",
+      "students",
+      "items",
+      "results",
+      "studentList",
+      "student_list",
+      "rows",
+    ]) {
+      if (value.containsKey(key)) {
+        final rows = _extractStudentRows(value[key], depth + 1);
+        if (rows != null) return rows;
+      }
+    }
+
+    if (const [
+      "studentId",
+      "student_id",
+      "studentMasterId",
+      "student_master_id",
+      "id",
+    ].any(value.containsKey)) {
+      return [value];
+    }
+    return null;
+  }
+
+  String? _responseMessage(dynamic response) {
+    final data = response?.data;
+    if (data is Map) {
+      final message = data["message"] ?? data["error"];
+      if (message != null && message.toString().trim().isNotEmpty) {
+        return message.toString();
+      }
+    }
+    return null;
+  }
+
+  String _dioErrorMessage(String fallback, DioException error) {
+    final statusCode = error.response?.statusCode;
+    final message = _responseMessage(error.response);
+    if (statusCode != null) {
+      return "${message ?? fallback} (HTTP $statusCode)";
+    }
+
+    final details = error.message;
+    return details == null || details.trim().isEmpty
+        ? fallback
+        : "$fallback $details";
   }
 
   Future<void> loadDashboard() async {
