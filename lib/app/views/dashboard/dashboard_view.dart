@@ -192,7 +192,7 @@ class DashboardView extends GetView<DashboardController> {
                 /// IMAGE
                 Container(
                   height: 220,
-                  margin: const EdgeInsets.only(top: 150),
+                  margin: const EdgeInsets.only(top: 64),
                   width: double.infinity,
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -212,7 +212,7 @@ class DashboardView extends GetView<DashboardController> {
                   ),
                 ),
 
-                const SizedBox(height: 40),
+                const SizedBox(height: 28),
 
                 /// HEADING
                 Text(
@@ -237,7 +237,7 @@ class DashboardView extends GetView<DashboardController> {
                   ),
                 ),
 
-                const SizedBox(height: 50),
+                const SizedBox(height: 8),
 
                 SizedBox(
                   width: double.infinity,
@@ -262,7 +262,7 @@ class DashboardView extends GetView<DashboardController> {
                   ),
                 ),
 
-                const SizedBox(height: 15),
+                const SizedBox(height: 10),
 
                 SizedBox(
                   width: double.infinity,
@@ -288,7 +288,7 @@ class DashboardView extends GetView<DashboardController> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 15),
+                const SizedBox(height: 10),
                 SizedBox(
                   width: double.infinity,
                   height: 55,
