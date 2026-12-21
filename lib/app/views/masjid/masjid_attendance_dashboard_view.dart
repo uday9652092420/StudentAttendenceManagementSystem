@@ -416,6 +416,7 @@ class MasjidDashboardView extends GetView<MasjidDashboardController> {
                             : controller.cancelEditing,
                         child: Text("Cancel".tr),
                       ),
+                      const SizedBox(height: 16),
                     ],
                   ],
                 ),
@@ -606,6 +607,7 @@ class MasjidDashboardView extends GetView<MasjidDashboardController> {
               ),
             ),
           ),
+          const SizedBox(height: 16),
         ],
       ),
     );
