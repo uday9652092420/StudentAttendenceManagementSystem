@@ -39,6 +39,10 @@ const Map<String, String> enUS = {
   "Unable to save meal status.": "Unable to save meal status.",
   "Update Status": "Update Status",
   "Meal status saved.": "Meal status saved.",
+  "Attendance": "Attendance",
+  "Attendance already marked for this class and prayer.":
+      "Attendance already marked for this class and prayer.",
+  "Back to Home": "Back to Home",
   "Saved Attendance Details": "Saved Attendance Details",
   "Back to Attendance": "Back to Attendance",
   "Multi Role User Dashboard": "Multi Role User Dashboard",

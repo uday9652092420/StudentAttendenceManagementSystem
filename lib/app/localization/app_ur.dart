@@ -63,6 +63,10 @@ const Map<String, String> urPK = {
   "Logged-in role was not found in role master.":
       "لاگ اِن صارف کا کردار رول ماسٹر میں نہیں ملا۔",
   "This role is not supported in the app.": "یہ کردار ایپ میں معاون نہیں ہے۔",
+  "Attendance": "حاضری",
+  "Attendance already marked for this class and prayer.":
+      "اس جماعت اور نماز کے لیے حاضری پہلے ہی درج ہو چکی ہے۔",
+  "Back to Home": "مرکزی صفحے پر واپس جائیں",
   "Saved Attendance Details": "محفوظ شدہ حاضری کی تفصیلات",
   "Edit Attendance": "حاضری میں ترمیم",
   "Update Attendance": "حاضری اپ ڈیٹ کریں",

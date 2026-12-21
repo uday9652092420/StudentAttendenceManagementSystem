@@ -28,6 +28,10 @@ const Map<String, String> arSA = {
   "Unable to save meal status.": "تعذر حفظ حالة الوجبة.",
   "Update Status": "تحديث الحالة",
   "Meal status saved.": "تم حفظ حالة الوجبة.",
+  "Attendance": "الحضور",
+  "Attendance already marked for this class and prayer.":
+      "تم تسجيل الحضور لهذا الفصل والصلاة بالفعل.",
+  "Back to Home": "العودة إلى الرئيسية",
   "Saved Attendance Details": "تفاصيل الحضور المحفوظ",
   "Back to Attendance": "العودة إلى الحضور",
   "txtLangSelection": "يرجى اختيار لغتك لتسهيل استخدامك لكامل الإجراءات",

@@ -39,7 +39,7 @@ class MasjidDashboardView extends GetView<MasjidDashboardController> {
             controller.isEditing.value
                 ? "Edit Attendance"
                 : controller.showSavedAttendanceSummary.value
-                    ? "Saved Attendance Details".tr
+                    ? "Attendance".tr
                     : "Masjid Attendance",
             style: const TextStyle(
               color: Colors.white,
@@ -312,6 +312,27 @@ class MasjidDashboardView extends GetView<MasjidDashboardController> {
 
                     const SizedBox(height: 10),
 
+                    if (controller.attendanceTaken.value) ...[
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade50,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.blue.shade200),
+                        ),
+                        child: Text(
+                          "Attendance already marked for this class and prayer."
+                              .tr,
+                          style: TextStyle(
+                            color: Colors.blue.shade900,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+
                     Expanded(
                       child: controller.isLoading.value
                           ? Center(
@@ -349,7 +370,7 @@ class MasjidDashboardView extends GetView<MasjidDashboardController> {
                               : controller.saveAttendance,
                         ),
                       )
-                    else ...[
+                    else if (controller.isEditing.value) ...[
                       SizedBox(
                         width: double.infinity,
                         height: 52,
@@ -357,19 +378,9 @@ class MasjidDashboardView extends GetView<MasjidDashboardController> {
                           onPressed: controller.isSaving.value ||
                                   controller.sessionId.value.isEmpty
                               ? null
-                              : controller.isEditing.value
-                                  ? controller.updateAttendance
-                                  : controller.startEditingAttendance,
-                          icon: Icon(
-                            controller.isEditing.value
-                                ? Icons.update
-                                : Icons.edit_outlined,
-                          ),
-                          label: Text(
-                            controller.isEditing.value
-                                ? "Update Attendance"
-                                : "Edit Attendance",
-                          ),
+                              : controller.updateAttendance,
+                          icon: const Icon(Icons.update),
+                          label: Text("Update Attendance"),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.successLight,
                             foregroundColor: Colors.white,
@@ -399,13 +410,12 @@ class MasjidDashboardView extends GetView<MasjidDashboardController> {
                           ),
                         ),
                       ),
-                      if (controller.isEditing.value)
-                        TextButton(
-                          onPressed: controller.isSaving.value
-                              ? null
-                              : controller.cancelEditing,
-                          child: Text("Cancel".tr),
-                        ),
+                      TextButton(
+                        onPressed: controller.isSaving.value
+                            ? null
+                            : controller.cancelEditing,
+                        child: Text("Cancel".tr),
+                      ),
                     ],
                   ],
                 ),
@@ -480,7 +490,7 @@ class MasjidDashboardView extends GetView<MasjidDashboardController> {
           Padding(
             padding: EdgeInsets.only(bottom: 12),
             child: Text(
-              "Saved Attendance Details".tr,
+              "Attendance".tr,
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -551,7 +561,7 @@ class MasjidDashboardView extends GetView<MasjidDashboardController> {
                   ? null
                   : controller.returnToAttendance,
               icon: const Icon(Icons.arrow_back),
-              label: Text("Back to Attendance".tr),
+              label: Text("Back to Home".tr),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue,
                 foregroundColor: Colors.white,
