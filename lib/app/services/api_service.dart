@@ -440,6 +440,27 @@ class ApiService {
     }
   }
 
+  static Future<dynamic> patch(
+    String endpoint, {
+    dynamic body,
+    Map<String, String>? headers,
+    bool requireAuthToken = true,
+  }) async {
+    _addInterceptors();
+    final response = await dio.patch(
+      endpoint,
+      data: body == null ? null : jsonEncode(body),
+      options: Options(
+        validateStatus: (status) => true,
+        headers: await _mergeHeaders(
+          headers,
+          requireAuthToken: requireAuthToken,
+        ),
+      ),
+    );
+    return response;
+  }
+
   static Future<dynamic> delete(
     String endpoint, {
     Map<String, String>? headers,

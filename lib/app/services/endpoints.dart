@@ -5,6 +5,9 @@ class EndPoints {
 
   // Gate Pass
   static const getGatePassDetails = 'hostel-in-out-movements/gate-pass-id/';
+  static const gatePassIssue = 'gate-pass-issue';
+  static const nextGatePassNumber = 'gate-pass-issue/next-number';
+  static const hostelFloorStudents = 'hostel-student-attendance/floor/students';
 
   // Create Movement
   static const saveMovement = 'hostel-in-out-movements';
