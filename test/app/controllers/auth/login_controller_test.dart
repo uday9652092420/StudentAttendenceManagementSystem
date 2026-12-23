@@ -8,9 +8,13 @@ import 'package:my_new_app/app/repositories/auth_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeAuthRepository extends AuthRepository {
-  _FakeAuthRepository({this.roleName = "Teacher"});
+  _FakeAuthRepository({
+    this.roleName = "Teacher",
+    this.responseFields = const {},
+  });
 
   final String roleName;
+  final Map<String, dynamic> responseFields;
   int permissionLoads = 0;
 
   @override
@@ -22,6 +26,7 @@ class _FakeAuthRepository extends AuthRepository {
         "accessToken": "test-access-token",
         "roleName": roleName,
         "roleId": "teacher-role",
+        ...responseFields,
       },
     );
   }
@@ -82,5 +87,26 @@ void main() {
       await SharedPrefsHelper.getString(SharedPrefsHelper.accessToken),
       "test-access-token",
     );
+  });
+
+  test("reads nested profile fields from the login response", () async {
+    final repository = _FakeAuthRepository(
+      responseFields: {
+        "data": {
+          "userInfo": {
+            "Full_Name": "Test Teacher",
+            "Username": "test-teacher",
+          },
+        },
+      },
+    );
+    final controller = LoginController(authRepository: repository)
+      ..updateUsername("submitted-username")
+      ..updatePassword("test-password");
+
+    await controller.login();
+
+    expect(await SharedPrefsHelper.getString("fullName"), "Test Teacher");
+    expect(await SharedPrefsHelper.getString("username"), "test-teacher");
   });
 }

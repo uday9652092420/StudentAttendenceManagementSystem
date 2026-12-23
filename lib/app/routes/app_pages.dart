@@ -25,6 +25,9 @@ import 'package:my_new_app/app/views/security/security_dashboard.dart';
 import 'package:my_new_app/app/views/sponsor/sponsor_dashboard_view.dart';
 import 'package:my_new_app/app/views/wardenattendance/take_attendance_view.dart';
 import 'package:my_new_app/app/views/wardenattendance/warden_attendance_dashboard_view.dart';
+import 'package:my_new_app/app/views/warden/warden_modules_view.dart';
+import 'package:my_new_app/app/views/warden/warden_gate_pass_dashboard_view.dart';
+import 'package:my_new_app/app/views/warden/warden_gate_pass_create_view.dart';
 
 import '../bindings/auth/lang_selection_binding.dart';
 import '../bindings/auth/login_binding.dart';
@@ -103,6 +106,18 @@ class AppPages {
       name: Routes.WARDEN_ATTENDANCE,
       page: () => const WardenAttendanceDashboardView(),
       binding: WardenAttendanceDashboardBinding(),
+    ),
+    GetPage(
+      name: Routes.wardenModules,
+      page: () => const WardenModulesView(),
+    ),
+    GetPage(
+      name: Routes.wardenGatePassDashboard,
+      page: () => const WardenGatePassDashboardView(),
+    ),
+    GetPage(
+      name: Routes.wardenGatePassCreate,
+      page: () => const WardenGatePassCreateView(),
     ),
     GetPage(
       name: Routes.takeAttendance,

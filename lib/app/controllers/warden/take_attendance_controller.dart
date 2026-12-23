@@ -237,6 +237,16 @@ class TakeAttendanceController extends GetxController {
   int get leaveCount => students.where((e) => e.status == "Leave").length;
 
   int get outPassCount => students.where((e) => e.status == "Out Pass").length;
+
+  void cycleAttendanceStatus(StudentAttendanceModel student) {
+    const statuses = ["Present", "Absent", "Leave", "Out Pass"];
+    final currentIndex = statuses.indexOf(student.status);
+    final nextIndex =
+        currentIndex < 0 ? 0 : (currentIndex + 1) % statuses.length;
+    student.status = statuses[nextIndex];
+    students.refresh();
+  }
+
   Future<void> saveAttendance() async {
     if (isSaving.value) return;
 

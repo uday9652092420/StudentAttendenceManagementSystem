@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:my_new_app/app/controllers/warden/take_attendance_controller.dart';
 import 'package:my_new_app/app/custome_widgets/app_language_switcher.dart';
+import 'package:my_new_app/app/models/warden/take_attendance_model.dart';
 import 'package:intl/intl.dart';
 
 class TakeAttendanceView extends GetView<TakeAttendanceController> {
@@ -334,38 +335,7 @@ class TakeAttendanceView extends GetView<TakeAttendanceController> {
                           /// Status
                           Padding(
                             padding: const EdgeInsets.all(6),
-                            child: DropdownButtonFormField<String>(
-                              initialValue: student.status,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                isDense: true,
-                                border: OutlineInputBorder(),
-                              ),
-                              items: [
-                                DropdownMenuItem(
-                                  value: "Present",
-                                  child: Text("Present".tr),
-                                ),
-                                DropdownMenuItem(
-                                  value: "Absent",
-                                  child: Text("Absent".tr),
-                                ),
-                                DropdownMenuItem(
-                                  value: "Leave",
-                                  child: Text("Leave".tr),
-                                ),
-                                DropdownMenuItem(
-                                  value: "Out Pass",
-                                  child: Text("Out Pass".tr),
-                                ),
-                              ],
-                              onChanged: (value) {
-                                if (value != null) {
-                                  student.status = value;
-                                  controller.students.refresh();
-                                }
-                              },
-                            ),
+                            child: Center(child: _statusButton(student)),
                           ),
 
                           /// Remarks
@@ -449,6 +419,82 @@ class TakeAttendanceView extends GetView<TakeAttendanceController> {
         ],
       ),
     );
+  }
+
+  Widget _statusButton(StudentAttendanceModel student) {
+    final color = _statusColor(student.status);
+    final marker = _statusMarker(student.status);
+    final statusLabel = student.status.tr;
+    final actionLabel = "Tap to change status".tr;
+    return Tooltip(
+      message: "$statusLabel - $actionLabel",
+      child: Semantics(
+        button: true,
+        label: "$statusLabel. $actionLabel",
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => controller.cycleAttendanceStatus(student),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            height: 42,
+            width: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: color, width: 2),
+            ),
+            child: Text(
+              marker,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Color _statusColor(String status) {
+    switch (status) {
+      case "Present":
+        return Colors.green;
+      case "Absent":
+        return Colors.red;
+      case "Leave":
+        return Colors.orange;
+      default:
+        return Colors.amber;
+    }
+  }
+
+  String _statusMarker(String status) {
+    if (Get.locale?.languageCode == "ur") {
+      switch (status) {
+        case "Present":
+          return "ح";
+        case "Absent":
+          return "غ";
+        case "Leave":
+          return "ر";
+        default:
+          return "ب";
+      }
+    }
+
+    switch (status) {
+      case "Present":
+        return "P";
+      case "Absent":
+        return "A";
+      case "Leave":
+        return "L";
+      default:
+        return "O";
+    }
   }
 
   Widget _detailRow(String title, String value) {

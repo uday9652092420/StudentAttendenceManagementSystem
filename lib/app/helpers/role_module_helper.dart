@@ -94,7 +94,7 @@ class RoleModuleHelper {
       return Routes.securityDashboard;
     }
     if (normalizedRole.contains("warden")) {
-      return Routes.WARDEN_ATTENDANCE;
+      return Routes.wardenModules;
     }
     if (normalizedRole.contains("teacher") ||
         normalizedRole.contains("lecturer") ||

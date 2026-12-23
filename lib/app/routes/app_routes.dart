@@ -26,4 +26,7 @@ abstract class Routes {
   static const masjidDashboard = "/masjid-dashboard";
   static const sponsorDashboard = "/sponsor-dashboard";
   static const multiRoleUserDashboard = "/multi-role-user-dashboard";
+  static const wardenModules = "/warden-modules";
+  static const wardenGatePassDashboard = "/warden-gate-pass";
+  static const wardenGatePassCreate = "/warden-gate-pass/create";
 }

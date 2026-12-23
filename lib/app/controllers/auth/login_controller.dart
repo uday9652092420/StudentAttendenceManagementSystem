@@ -116,7 +116,8 @@ class LoginController extends GetxController {
           Routes.multiRoleUserDashboard,
           arguments: {
             "availableRoles": availableRoles,
-            "fullName": body["fullName"]?.toString() ?? "",
+            "fullName": _readFullName(body),
+            "username": _readUsername(body, fallback: username.trim()),
           },
         );
         return;
@@ -161,6 +162,100 @@ class LoginController extends GetxController {
     }
     return value;
   }
+
+  String _readFullName(Map<dynamic, dynamic> data) {
+    final fullName = _readUserField(
+      data,
+      const [
+        "fullName",
+        "full_name",
+        "userFullName",
+        "user_full_name",
+        "displayName",
+        "display_name",
+        "name",
+        "Name",
+      ],
+    );
+    if (fullName.isNotEmpty) return fullName;
+
+    final firstName = _readUserField(
+      data,
+      const ["firstName", "first_name"],
+    );
+    final lastName = _readUserField(
+      data,
+      const ["lastName", "last_name"],
+    );
+    return [firstName, lastName].where((part) => part.isNotEmpty).join(" ");
+  }
+
+  String _readUsername(
+    Map<dynamic, dynamic> data, {
+    String fallback = "",
+  }) {
+    final value = _readUserField(
+      data,
+      const ["username", "userName", "user_name", "Username"],
+    );
+    return value.isEmpty ? fallback : value;
+  }
+
+  String _readUserField(Map<dynamic, dynamic> data, List<String> keys) {
+    final sources = _userResponseMaps(data);
+
+    for (final source in sources) {
+      for (final key in keys) {
+        final normalizedKey = _normalizeResponseKey(key);
+        for (final entry in source.entries) {
+          if (_normalizeResponseKey(entry.key.toString()) != normalizedKey) {
+            continue;
+          }
+          final value = entry.value;
+          if (value == null || value is Map || value is Iterable) continue;
+          final text = value.toString().trim();
+          if (text.isNotEmpty && text.toLowerCase() != "null") return text;
+        }
+      }
+    }
+    return "";
+  }
+
+  List<Map> _userResponseMaps(Map<dynamic, dynamic> data, [int depth = 0]) {
+    final sources = <Map>[data];
+    if (depth >= 3) return sources;
+
+    const userContainerKeys = {
+      "data",
+      "user",
+      "profile",
+      "account",
+      "userdetails",
+      "userinfo",
+      "userdata",
+      "userprofile",
+      "personalinfo",
+      "employee",
+      "staff",
+      "result",
+    };
+    for (final entry in data.entries) {
+      if (userContainerKeys
+              .contains(_normalizeResponseKey(entry.key.toString())) &&
+          entry.value is Map) {
+        sources.addAll(
+          _userResponseMaps(
+            Map<dynamic, dynamic>.from(entry.value as Map),
+            depth + 1,
+          ),
+        );
+      }
+    }
+    return sources;
+  }
+
+  String _normalizeResponseKey(String value) =>
+      value.toLowerCase().replaceAll(RegExp(r"[^a-z0-9]"), "");
 
   String _readError(dynamic value, String fallback) {
     final body = _unwrapResponse(value);
@@ -207,8 +302,8 @@ class LoginController extends GetxController {
         ?.toString();
     final orgId = (data["orgId"] ?? data["org_id"] ?? "").toString().trim();
     final tokenVersion = (data["tokenVersion"] ?? data["token_version"] ?? 0);
-    final usernameValue = data["username"]?.toString() ?? username.trim();
-    final fullName = data["fullName"]?.toString() ?? "";
+    final usernameValue = _readUsername(data, fallback: username.trim());
+    final fullName = _readFullName(data);
     final userId = data["id"]?.toString() ?? "";
     final roleNames = data["roleNames"] is List
         ? (data["roleNames"] as List)
@@ -340,7 +435,7 @@ class LoginController extends GetxController {
       routes.add(Routes.securityDashboard);
     }
     if (menuCodes.contains("MN08004") || menuCodes.contains("MN06007")) {
-      routes.add(Routes.WARDEN_ATTENDANCE);
+      routes.add(Routes.wardenModules);
     }
     if (menuCodes.contains("MN06006") || menuCodes.contains("MN07012")) {
       routes.add(Routes.dashboard);

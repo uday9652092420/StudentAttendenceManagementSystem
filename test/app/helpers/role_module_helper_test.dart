@@ -24,6 +24,13 @@ void main() {
     );
   });
 
+  test('routes Hostel Warden to the Warden module chooser', () {
+    expect(
+      RoleModuleHelper.routeForRoleName('Hostel Warden'),
+      Routes.wardenModules,
+    );
+  });
+
   test('matches the selected role by ID in a wrapped role-master response', () {
     final match = RoleModuleHelper.findMatchingRoleMasterEntry(
       {
