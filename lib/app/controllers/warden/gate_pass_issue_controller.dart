@@ -32,8 +32,6 @@ class GatePassIssueController extends GetxController {
   final RxBool isStudentsLoading = false.obs;
   final RxString listError = "".obs;
   final RxString formError = "".obs;
-  final RxString classLoadDiagnostic = "".obs;
-  final RxString roomLoadDiagnostic = "".obs;
 
   final RxList<GatePassIssueModel> gatePasses = <GatePassIssueModel>[].obs;
   final RxList<Map<String, dynamic>> courses = <Map<String, dynamic>>[].obs;
@@ -132,8 +130,9 @@ class GatePassIssueController extends GetxController {
       );
 
   List<Map<String, dynamic>> get roomOptions {
+    // The server already filters by course and class; roster rows omit both IDs.
     final rooms = <String>{};
-    for (final student in _courseAndClassStudents) {
+    for (final student in hostelStudents) {
       final room = _studentValue(student, const ["roomNo", "room_no"]);
       if (room.isNotEmpty) rooms.add(room);
     }
@@ -143,7 +142,7 @@ class GatePassIssueController extends GetxController {
   }
 
   List<Map<String, dynamic>> get studentOptions {
-    final options = _courseAndClassStudents
+    final options = hostelStudents
         .where(
           (student) =>
               selectedRoomNo.value.isEmpty ||
@@ -161,36 +160,6 @@ class GatePassIssueController extends GetxController {
       options.add(selected);
     }
     return options;
-  }
-
-  List<Map<String, dynamic>> get _courseAndClassStudents {
-    return hostelStudents.where((student) {
-      if (selectedCourseId.value.isNotEmpty) {
-        final studentCourseId =
-            _studentValue(student, const ["courseId", "course_id"]);
-        final studentCourseName =
-            _studentValue(student, const ["courseName", "course_name"]);
-        if (studentCourseId.isNotEmpty
-            ? studentCourseId != selectedCourseId.value
-            : _normalize(studentCourseName) !=
-                _normalize(selectedCourseName.value)) {
-          return false;
-        }
-      }
-      if (selectedClassId.value.isNotEmpty) {
-        final studentClassId =
-            _studentValue(student, const ["classId", "class_id"]);
-        final studentClassName =
-            _studentValue(student, const ["className", "class_name"]);
-        if (studentClassId.isNotEmpty
-            ? studentClassId != selectedClassId.value
-            : _normalize(studentClassName) !=
-                _normalize(selectedClassName.value)) {
-          return false;
-        }
-      }
-      return true;
-    }).toList();
   }
 
   Future<void> loadGatePasses() async {
@@ -294,8 +263,6 @@ class GatePassIssueController extends GetxController {
   Future<void> selectCourse(String? courseId) async {
     _studentLoadGeneration++;
     isStudentsLoading.value = false;
-    classLoadDiagnostic.value = "";
-    roomLoadDiagnostic.value = "";
     selectedCourseId.value = courseId ?? "";
     final course = _findById(courses, selectedCourseId.value);
     selectedCourseName.value =
@@ -311,7 +278,6 @@ class GatePassIssueController extends GetxController {
   }
 
   Future<void> selectClass(String? classId) async {
-    roomLoadDiagnostic.value = "";
     selectedClassId.value = classId ?? "";
     final selectedClass = _findById(classes, selectedClassId.value);
     selectedClassName.value =
@@ -622,35 +588,18 @@ class GatePassIssueController extends GetxController {
   }
 
   Future<void> _loadClasses(String courseId) async {
-    classLoadDiagnostic.value =
-        "Classes: loading classes/dropdown/by-course/$courseId";
     try {
       final response = await repository.getClasses(courseId);
       final data = _requireResponse(response, const {200, 304});
       final loadedClasses = _extractList(data);
       classes.assignAll(loadedClasses);
-      classLoadDiagnostic.value =
-          "Classes: HTTP ${response?.statusCode ?? "unknown"}; "
-          "endpoint=classes/dropdown/by-course/$courseId; "
-          "items=${loadedClasses.length}"
-          "${response?.statusCode == 304 ? "; 304 has no response body in Flutter; check API/cache/reverse-proxy handling" : ""}";
     } on DioException catch (error) {
-      classLoadDiagnostic.value =
-          "Classes: HTTP ${error.response?.statusCode ?? "none"}; "
-          "endpoint=classes/dropdown/by-course/$courseId; "
-          "error=${_responseMessage(error.response?.data, error.message ?? "request failed")}";
       formError.value = _dioMessage(error);
       classes.clear();
     } on GatePassApiException catch (error) {
-      classLoadDiagnostic.value =
-          "Classes: endpoint=classes/dropdown/by-course/$courseId; "
-          "error=${error.message}";
       formError.value = error.message;
       classes.clear();
     } on FormatException catch (error) {
-      classLoadDiagnostic.value =
-          "Classes: endpoint=classes/dropdown/by-course/$courseId; "
-          "error=${error.message}";
       formError.value = error.message;
       classes.clear();
     }
@@ -672,19 +621,11 @@ class GatePassIssueController extends GetxController {
       ),
     );
     final students = <Map<String, dynamic>>[];
-    final diagnostics = <String>[];
     for (final response in responses) {
       final data = _requireResponse(response, const {200, 304});
       final loadedStudents = _extractList(data).map(_normalizeStudent).toList();
       students.addAll(loadedStudents);
-      diagnostics.add(
-        "HTTP ${response?.statusCode ?? "unknown"} "
-        "items=${loadedStudents.length}",
-      );
     }
-    roomLoadDiagnostic.value =
-        "Rooms: hostel-student-attendance/floor/students; "
-        "floors=${diagnostics.length}; ${diagnostics.join("; ")}";
     return students;
   }
 
@@ -709,29 +650,17 @@ class GatePassIssueController extends GetxController {
       );
       if (generation == _studentLoadGeneration) {
         hostelStudents.assignAll(students);
-        roomLoadDiagnostic.value =
-            "${roomLoadDiagnostic.value}; rooms=${roomOptions.length}";
       }
     } on DioException catch (error) {
       if (generation == _studentLoadGeneration) {
-        roomLoadDiagnostic.value =
-            "Rooms: hostel-student-attendance/floor/students; "
-            "HTTP ${error.response?.statusCode ?? "none"}; "
-            "error=${_responseMessage(error.response?.data, error.message ?? "request failed")}";
         formError.value = _dioMessage(error);
       }
     } on GatePassApiException catch (error) {
       if (generation == _studentLoadGeneration) {
-        roomLoadDiagnostic.value =
-            "Rooms: hostel-student-attendance/floor/students; "
-            "error=${error.message}";
         formError.value = error.message;
       }
     } on FormatException catch (error) {
       if (generation == _studentLoadGeneration) {
-        roomLoadDiagnostic.value =
-            "Rooms: hostel-student-attendance/floor/students; "
-            "error=${error.message}";
         formError.value = error.message;
       }
     } finally {

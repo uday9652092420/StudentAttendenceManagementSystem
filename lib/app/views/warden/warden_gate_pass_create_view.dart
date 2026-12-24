@@ -130,39 +130,6 @@ class _WardenGatePassCreateViewState extends State<WardenGatePassCreateView> {
                           const SizedBox(height: 12),
                           _errorBanner(controller.formError.value),
                         ],
-                        if (controller.classLoadDiagnostic.value.isNotEmpty ||
-                            controller.roomLoadDiagnostic.value.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xffFFF7ED),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: const Color(0xffFDBA74),
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  "API Diagnostics",
-                                  style: TextStyle(
-                                    color: Colors.brown.shade800,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                if (controller
-                                    .classLoadDiagnostic.value.isNotEmpty)
-                                  Text(controller.classLoadDiagnostic.value),
-                                if (controller
-                                    .roomLoadDiagnostic.value.isNotEmpty)
-                                  Text(controller.roomLoadDiagnostic.value),
-                              ],
-                            ),
-                          ),
-                        ],
                         if (controller.approvalStatus.value
                                 .trim()
                                 .toLowerCase() ==

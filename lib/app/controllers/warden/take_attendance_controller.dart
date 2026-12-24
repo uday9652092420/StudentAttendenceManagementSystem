@@ -150,9 +150,8 @@ class TakeAttendanceController extends GetxController {
       floorId: selectedFloorId.value,
       date: date,
     );
-    final savedData = savedResponse?.statusCode == 200
-        ? savedResponse?.data
-        : null;
+    final savedData =
+        savedResponse?.statusCode == 200 ? savedResponse?.data : null;
     final savedEntries = savedData is Map ? savedData["entries"] : null;
     if (savedEntries is List) {
       final byStudentId = <String, Map<String, dynamic>>{
@@ -183,8 +182,10 @@ class TakeAttendanceController extends GetxController {
       case "Leave":
         return "leave";
 
-      case "Out Pass":
-        return "out_pass";
+      case "Sick":
+        return "sick";
+      case "Missing":
+        return "missing";
 
       default:
         return "present";
@@ -214,10 +215,11 @@ class TakeAttendanceController extends GetxController {
 
   int get leaveCount => students.where((e) => e.status == "Leave").length;
 
-  int get outPassCount => students.where((e) => e.status == "Out Pass").length;
+  int get sickCount => students.where((e) => e.status == "Sick").length;
+  int get missingCount => students.where((e) => e.status == "Missing").length;
 
   void cycleAttendanceStatus(StudentAttendanceModel student) {
-    const statuses = ["Present", "Absent", "Leave", "Out Pass"];
+    const statuses = ["Present", "Absent", "Leave", "Sick", "Missing"];
     final currentIndex = statuses.indexOf(student.status);
     final nextIndex =
         currentIndex < 0 ? 0 : (currentIndex + 1) % statuses.length;
@@ -225,8 +227,13 @@ class TakeAttendanceController extends GetxController {
     students.refresh();
   }
 
-  Future<void> saveAttendance() async {
-    if (isSaving.value) return;
+  Future<void> saveAttendance({bool submit = false}) async {
+    if (isSaving.value || students.isEmpty) return;
+    if (students.any((s) => s.status == "Out Pass")) {
+      errorToast("Update legacy Out Pass entries before saving.".tr);
+      return;
+    }
+    var saved = false;
 
     isSaving.value = true;
 
@@ -256,14 +263,38 @@ class TakeAttendanceController extends GetxController {
 
       if (response != null &&
           (response.statusCode == 200 || response.statusCode == 201)) {
-        successToast("Attendance Saved Successfully".tr);
-
+        saved = true;
+        if (submit) {
+          final data = response.data;
+          final id = data is Map ? data["sessionId"]?.toString().trim() : null;
+          if (id == null || id.isEmpty) {
+            errorToast("Draft saved, but session ID is missing.".tr);
+            return;
+          }
+          final result = await repository.submitAttendance(id);
+          if (result?.statusCode != 200) {
+            final details = result?.data;
+            final message =
+                details is Map ? details["error"] ?? details["message"] : null;
+            errorToast("Draft saved. Submission failed.".tr +
+                (message == null ? "" : " $message"));
+            return;
+          }
+        }
+        successToast(
+            submit ? "Attendance submitted successfully".tr : "Draft saved".tr);
         Get.back(result: true);
       } else {
         errorToast(
-          response?.data?["message"] ?? "Failed to save attendance",
+          response?.data?["error"] ??
+              response?.data?["message"] ??
+              "Failed to save attendance",
         );
       }
+    } catch (_) {
+      errorToast(saved
+          ? "Draft saved. Check submission status before retrying.".tr
+          : "Could not confirm attendance save.".tr);
     } finally {
       isSaving.value = false;
     }

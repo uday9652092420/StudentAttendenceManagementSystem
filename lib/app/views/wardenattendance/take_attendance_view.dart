@@ -35,22 +35,49 @@ class TakeAttendanceView extends GetView<TakeAttendanceController> {
         child: Row(
           children: [
             Expanded(
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Colors.blue),
-                  foregroundColor: Colors.black,
-                ),
-                onPressed: () => Get.back(),
-                child: Text("Cancel".tr),
-              ),
+              child: Obx(() => OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Colors.blue),
+                      foregroundColor: Colors.black,
+                    ),
+                    onPressed:
+                        controller.isSaving.value || controller.students.isEmpty
+                            ? null
+                            : () => controller.saveAttendance(),
+                    child: Text("Save Draft".tr),
+                  )),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Obx(
                 () => ElevatedButton(
-                  onPressed: controller.isSaving.value
-                      ? null
-                      : controller.saveAttendance,
+                  onPressed:
+                      controller.isSaving.value || controller.students.isEmpty
+                          ? null
+                          : () async {
+                              final confirmed = await showDialog<bool>(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  title: Text("Submit floor attendance?".tr),
+                                  content: Text(
+                                      "This submits the entire floor for this date, not just the visible class. Save a draft if other students still need to be marked."
+                                          .tr),
+                                  actions: [
+                                    TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(context, false),
+                                        child: Text("Cancel".tr)),
+                                    FilledButton(
+                                        onPressed: () =>
+                                            Navigator.pop(context, true),
+                                        child: Text("Submit".tr)),
+                                  ],
+                                ),
+                              );
+                              if (confirmed == true && context.mounted) {
+                                await controller.saveAttendance(submit: true);
+                              }
+                            },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue,
                     foregroundColor: Colors.white,
@@ -64,7 +91,7 @@ class TakeAttendanceView extends GetView<TakeAttendanceController> {
                             color: Colors.white,
                           ),
                         )
-                      : Text("Save Attendance".tr),
+                      : Text("Submit Attendance".tr),
                 ),
               ),
             ),
@@ -213,7 +240,8 @@ class TakeAttendanceView extends GetView<TakeAttendanceController> {
                     _countText("Present", controller.presentCount.toString()),
                     _countText("Absent", controller.absentCount.toString()),
                     _countText("Leave", controller.leaveCount.toString()),
-                    _countText("Out Pass", controller.outPassCount.toString()),
+                    _countText("Sick", controller.sickCount.toString()),
+                    _countText("Missing", controller.missingCount.toString()),
                   ],
                 ),
               ),
@@ -393,11 +421,24 @@ class TakeAttendanceView extends GetView<TakeAttendanceController> {
   }
 
   String _itemId(Map<String, dynamic> item) {
-    return (item["id"] ?? item["courseId"] ?? item["course_id"] ?? item["classId"] ?? item["class_id"] ?? "").toString();
+    return (item["id"] ??
+            item["courseId"] ??
+            item["course_id"] ??
+            item["classId"] ??
+            item["class_id"] ??
+            "")
+        .toString();
   }
 
   String _itemName(Map<String, dynamic> item) {
-    return (item["name"] ?? item["courseName"] ?? item["course_name"] ?? item["className"] ?? item["class_name"] ?? item["label"] ?? "").toString();
+    return (item["name"] ??
+            item["courseName"] ??
+            item["course_name"] ??
+            item["className"] ??
+            item["class_name"] ??
+            item["label"] ??
+            "")
+        .toString();
   }
 
   Widget _countText(String title, String value) {
@@ -466,6 +507,8 @@ class TakeAttendanceView extends GetView<TakeAttendanceController> {
         return Colors.red;
       case "Leave":
         return Colors.orange;
+      case "Missing":
+        return Colors.deepPurple;
       default:
         return Colors.amber;
     }
@@ -480,6 +523,10 @@ class TakeAttendanceView extends GetView<TakeAttendanceController> {
           return "غ";
         case "Leave":
           return "ر";
+        case "Sick":
+          return "ب";
+        case "Missing":
+          return "م";
         default:
           return "ب";
       }
@@ -492,6 +539,10 @@ class TakeAttendanceView extends GetView<TakeAttendanceController> {
         return "A";
       case "Leave":
         return "L";
+      case "Sick":
+        return "S";
+      case "Missing":
+        return "M";
       default:
         return "O";
     }

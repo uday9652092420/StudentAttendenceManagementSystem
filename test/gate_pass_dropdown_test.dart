@@ -54,9 +54,7 @@ class _Repository extends GatePassIssueRepository {
       {
         'student_id': 'student',
         'student_name': 'Ahmed Khan',
-        'room_no': 'Room 101',
-        'course_id': courseId,
-        'class_id': classId,
+        'room_no': 'L1-1',
       }
     ]);
   }
@@ -76,7 +74,7 @@ void main() {
     for (final entry in {
       'course': 'Hifz',
       'class': 'Class 1',
-      'room': 'Room 101',
+      'room': 'L1-1',
     }.entries) {
       final field = find.byKey(ValueKey('gate-pass-${entry.key}-'));
       await tester.ensureVisible(field);
@@ -86,7 +84,8 @@ void main() {
       await tester.tap(find.text(entry.value).last);
       await tester.pumpAndSettle();
     }
-    expect(controller.selectedRoomNo.value, 'Room 101');
+    expect(find.text("API Diagnostics"), findsNothing);
+    expect(controller.selectedRoomNo.value, 'L1-1');
     expect(controller.studentOptions.single['student_id'], 'student');
   });
 }

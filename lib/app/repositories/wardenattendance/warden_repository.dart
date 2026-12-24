@@ -79,4 +79,11 @@ class WardenRepository {
     );
     return response;
   }
+
+  Future<Response?> submitAttendance(String id) async {
+    return await ApiService.patch(
+      "${EndPoints.saveAttendance}/${Uri.encodeComponent(id)}/submit",
+      body: const <String, dynamic>{},
+    );
+  }
 }

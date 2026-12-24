@@ -31,7 +31,10 @@ class StudentAttendanceModel {
   });
 
   factory StudentAttendanceModel.fromJson(Map<String, dynamic> json) {
-    final apiStatus = (json["attendance_status"] ?? json["status"] ?? "present")
+    final apiStatus = (json["attendance_status"] ??
+            json["attendanceStatus"] ??
+            json["status"] ??
+            "present")
         .toString()
         .toLowerCase();
     return StudentAttendanceModel(
@@ -55,6 +58,8 @@ class StudentAttendanceModel {
       status: switch (apiStatus) {
         "absent" => "Absent",
         "leave" => "Leave",
+        "sick" => "Sick",
+        "missing" => "Missing",
         "out_pass" => "Out Pass",
         "outpass" => "Out Pass",
         _ => "Present",
