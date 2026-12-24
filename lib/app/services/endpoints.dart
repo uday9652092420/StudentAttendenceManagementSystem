@@ -11,9 +11,11 @@ class EndPoints {
 
   // Create Movement
   static const saveMovement = 'hostel-in-out-movements';
+  static const searchGatePasses =
+      'hostel-in-out-movements/gate-pass/search';
 
   // Warden attendance
-  static const saveAttendance = "hostel-night-attendance";
+  static const saveAttendance = "hostel-student-attendance";
 
   // Get/Update Movement
   static const updateMovement = 'hostel-in-out-movements';
@@ -21,8 +23,8 @@ class EndPoints {
   // Hostel
   static const hostelblocksstructure = "hostel-rooms/blocks-structure";
   static const hostelFloorAttendance =
-      "hostel-night-attendance/session/by-filter";
-  static const floorwisestudents = "hostel-night-attendance/session/";
+      "hostel-student-attendance/session/by-filter";
+  static const floorwisestudents = "hostel-student-attendance/floor/students";
 
   // Students
   static const getStudents = "students/master";

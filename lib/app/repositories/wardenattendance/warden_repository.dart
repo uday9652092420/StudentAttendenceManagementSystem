@@ -47,8 +47,10 @@ class WardenRepository {
     String? classId,
   }) async {
     return await ApiService.get(
-      "${EndPoints.floorwisestudents}$buildingId/$floorId",
+      EndPoints.floorwisestudents,
       queryParameters: {
+        "buildingId": buildingId,
+        "floorId": floorId,
         if (courseId != null && courseId.isNotEmpty) "courseId": courseId,
         if (classId != null && classId.isNotEmpty) "classId": classId,
       },

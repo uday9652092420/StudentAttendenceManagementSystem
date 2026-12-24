@@ -227,6 +227,10 @@ class AddMovementView extends GetView<AddMovementController> {
                               data.courseName ?? "",
                             ),
                             _infoRow(
+                              "Class",
+                              data.className ?? "",
+                            ),
+                            _infoRow(
                               "Gate Pass No",
                               data.gatePassNo ?? "",
                             ),
@@ -236,7 +240,8 @@ class AddMovementView extends GetView<AddMovementController> {
                             ),
                             _infoRow(
                               "Expected Return",
-                              data.returnTime ?? "",
+                              "${formatDate(data.toDate)}"
+                              "${data.returnTime == null || data.returnTime!.isEmpty ? "" : " at ${data.returnTime}"}",
                             ),
                             _infoRow(
                               "Issue Date",

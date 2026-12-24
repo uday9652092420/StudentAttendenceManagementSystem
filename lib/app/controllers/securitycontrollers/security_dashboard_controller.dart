@@ -1,19 +1,134 @@
-import 'dart:convert';
-
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:my_new_app/app/helpers/flutter_toast.dart';
 
-import '../../helpers/shared_preferences.dart';
-import '../../models/security/secuity_dashboardmodel.dart';
 import '../../routes/app_routes.dart';
-import '../../services/api_service.dart';
+import '../../repositories/security/movement_repository.dart';
 
 class SecurityDashboardController extends GetxController {
-  final ApiService apiService = ApiService();
+  final GatePassRepository repository = GatePassRepository();
+
+  final gatePassNoController = TextEditingController();
+  final studentNameController = TextEditingController();
+  final studentIdController = TextEditingController();
+  final courseController = TextEditingController();
+  final classController = TextEditingController();
+
+  final RxList<Map<String, dynamic>> gatePassResults =
+      <Map<String, dynamic>>[].obs;
+  final RxString selectedGatePassId = "".obs;
 
   RxBool isLoading = false.obs;
+
+  Future<void> searchGatePasses() async {
+    final hasFilter = [
+      gatePassNoController,
+      studentNameController,
+      studentIdController,
+      courseController,
+      classController,
+    ].any((controller) => controller.text.trim().isNotEmpty);
+
+    if (!hasFilter) {
+      errorToast("Enter at least one search value".tr);
+      return;
+    }
+
+    try {
+      isLoading.value = true;
+      final onlyGatePassNumber =
+          gatePassNoController.text.trim().isNotEmpty &&
+          studentNameController.text.trim().isEmpty &&
+          studentIdController.text.trim().isEmpty &&
+          courseController.text.trim().isEmpty &&
+          classController.text.trim().isEmpty;
+      final response = onlyGatePassNumber
+          ? await repository.getGatePassByNumber(gatePassNoController.text)
+          : await repository.searchGatePasses(
+              gatePassNo: gatePassNoController.text,
+              studentName: studentNameController.text,
+              studentId: studentIdController.text,
+              courseName: courseController.text,
+              className: classController.text,
+            );
+      final payload = response?.data;
+      final data = payload is Map && payload["data"] != null
+          ? payload["data"]
+          : payload;
+      gatePassResults.assignAll(
+        data is List
+            ? data
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList()
+            : data is Map
+                ? [Map<String, dynamic>.from(data)]
+                : <Map<String, dynamic>>[],
+      );
+      selectedGatePassId.value = "";
+      if (gatePassResults.isEmpty) {
+        errorToast("No active gate passes found".tr);
+      }
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      errorToast(
+        data is Map && data["message"] != null
+            ? data["message"].toString()
+            : "Unable to search gate passes".tr,
+      );
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  void openGatePass(Map<String, dynamic> gatePass) {
+    final id = (gatePass["gatePassId"] ?? gatePass["gate_pass_id"] ?? "")
+        .toString()
+        .trim();
+    if (id.isEmpty) {
+      errorToast("Gate pass ID is missing".tr);
+      return;
+    }
+    Get.toNamed(Routes.addMovement, arguments: id);
+  }
+
+  void selectGatePass(String? id) {
+    selectedGatePassId.value = id ?? "";
+  }
+
+  void openSelectedGatePass() {
+    final selected = gatePassResults.firstWhereOrNull((pass) {
+      final id = (pass["gatePassId"] ?? pass["gate_pass_id"] ?? "")
+          .toString();
+      return id == selectedGatePassId.value;
+    });
+    if (selected == null) {
+      errorToast("Select a gate pass first".tr);
+      return;
+    }
+    openGatePass(selected);
+  }
+
+  void clearGatePassSearch() {
+    gatePassNoController.clear();
+    studentNameController.clear();
+    studentIdController.clear();
+    courseController.clear();
+    classController.clear();
+    gatePassResults.clear();
+    selectedGatePassId.value = "";
+  }
+
+  @override
+  void onClose() {
+    gatePassNoController.dispose();
+    studentNameController.dispose();
+    studentIdController.dispose();
+    courseController.dispose();
+    classController.dispose();
+    super.onClose();
+  }
 
 //logout
   Future<void> logout() async {
@@ -22,108 +137,4 @@ class SecurityDashboardController extends GetxController {
     Get.offAllNamed(Routes.login);
   }
 
-  Future<void> pickQrFromGallery() async {
-    try {
-      final picker = ImagePicker();
-
-      final XFile? image = await picker.pickImage(
-        source: ImageSource.gallery,
-      );
-
-      if (image == null) {
-        errorToast("No image selected".tr);
-        return;
-      }
-
-      final inputImage = InputImage.fromFilePath(
-        image.path,
-      );
-
-      final barcodeScanner = BarcodeScanner(
-        formats: [
-          BarcodeFormat.qrCode,
-        ],
-      );
-
-      final List<Barcode> barcodes = await barcodeScanner.processImage(
-        inputImage,
-      );
-
-      await barcodeScanner.close();
-
-      if (barcodes.isEmpty) {
-        errorToast("No QR code found in image".tr);
-        return;
-      }
-
-      final String qrCode = barcodes.first.rawValue ?? "";
-
-      print("QR FROM GALLERY => $qrCode");
-
-      String gatePassId = "";
-
-      try {
-        final qrData = jsonDecode(qrCode) as Map<String, dynamic>;
-
-        gatePassId = qrData["gatePassId"]?.toString() ?? "";
-      } catch (_) {
-        gatePassId = qrCode;
-      }
-
-      print(
-        "EXTRACTED GATEPASS ID => $gatePassId",
-      );
-
-      if (gatePassId.isEmpty) {
-        errorToast("Gate Pass ID not found in QR".tr);
-        return;
-      }
-
-      await processScan(qrCode);
-
-      Get.toNamed(
-        Routes.addMovement,
-        arguments: gatePassId,
-      );
-    } catch (e) {
-      print("QR ERROR => $e");
-
-      errorToast(e.toString());
-    }
-  }
-
-  Future<void> processScan(String qrCode) async {
-    try {
-      isLoading.value = true;
-
-      final username = await SharedPrefsHelper.getString(
-            "username",
-          ) ??
-          "Security";
-
-      final scanModel = GatepassScanModel(
-        qrCode: qrCode,
-        securityName: username,
-        scanTime: DateTime.now().toIso8601String(),
-      );
-
-      print(
-        "SCAN DATA => ${scanModel.toJson()}",
-      );
-
-      await apiService.validateGatepass(
-        scanModel.toJson(),
-      );
-
-      successToast(
-        "Gatepass scanned successfully".tr,
-      );
-    } catch (e) {
-      print("SCAN ERROR => $e");
-
-      errorToast(e.toString());
-    } finally {
-      isLoading.value = false;
-    }
-  }
 }

@@ -68,25 +68,11 @@ class TakeAttendanceController extends GetxController {
 
   Future<void> loadCourses() async {
     try {
-      final response = await repository.getFloorStudents(
-        buildingId: blockId.value,
-        floorId: selectedFloorId.value,
-      );
+      final response = await repository.getCourses();
       if (response?.statusCode != 200) return;
 
-      rosterOptions.assignAll(_extractList(response!.data));
-      final uniqueCourses = <String, Map<String, dynamic>>{};
-      for (final student in rosterOptions) {
-        final id = (student["course_id"] ?? student["courseId"] ?? "")
-            .toString();
-        final name = (student["course_name"] ?? student["courseName"] ?? "")
-            .toString();
-        if (id.isNotEmpty) {
-          uniqueCourses[id] = {"id": id, "name": name};
-        }
-      }
-      courses.assignAll(uniqueCourses.values);
-      _refreshClassesForCourse();
+      courses.assignAll(_extractList(response!.data));
+      classes.clear();
     } catch (_) {
       courses.clear();
       classes.clear();
@@ -96,27 +82,19 @@ class TakeAttendanceController extends GetxController {
   Future<void> changeCourse(String? courseId) async {
     selectedCourseId.value = courseId ?? "";
     selectedClassId.value = "";
-    _refreshClassesForCourse();
-    await loadStudents();
-  }
-
-  void _refreshClassesForCourse() {
-    final uniqueClasses = <String, Map<String, dynamic>>{};
-    for (final student in rosterOptions) {
-      final courseId = (student["course_id"] ?? student["courseId"] ?? "")
-          .toString();
-      if (selectedCourseId.isNotEmpty && courseId != selectedCourseId.value) {
-        continue;
-      }
-      final id = (student["class_id"] ?? student["classId"] ?? "")
-          .toString();
-      final name = (student["class_name"] ?? student["className"] ?? "")
-          .toString();
-      if (id.isNotEmpty) {
-        uniqueClasses[id] = {"id": id, "name": name};
+    classes.clear();
+    if (selectedCourseId.value.isNotEmpty) {
+      try {
+        final response =
+            await repository.getClassesByCourse(selectedCourseId.value);
+        if (response?.statusCode == 200) {
+          classes.assignAll(_extractList(response!.data));
+        }
+      } catch (_) {
+        classes.clear();
       }
     }
-    classes.assignAll(uniqueClasses.values);
+    await loadStudents();
   }
 
   Future<void> changeClass(String? classId) async {

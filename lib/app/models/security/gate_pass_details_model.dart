@@ -8,10 +8,13 @@ class GatePassDetailsModel {
   String? studentName;
   String? roomNo;
   String? courseName;
+  String? className;
   String? gatePassNo;
   String? reason;
   String? approvedBy;
   String? issueDate;
+  String? fromDate;
+  String? toDate;
   String? returnTime;
 
   String? photoPath;
@@ -32,10 +35,13 @@ class GatePassDetailsModel {
     this.studentName,
     this.roomNo,
     this.courseName,
+    this.className,
     this.gatePassNo,
     this.reason,
     this.approvedBy,
     this.issueDate,
+    this.fromDate,
+    this.toDate,
     this.returnTime,
     this.photoPath,
     this.movementExists,
@@ -49,18 +55,29 @@ class GatePassDetailsModel {
   });
 
   GatePassDetailsModel.fromJson(Map<String, dynamic> json) {
-    gatePassId = json["gate_pass_id"];
-    hostelAdmissionId = json["hostel_admission_id"];
-    studentId = json["student_id"];
-    studentName = json["student_name"];
-    roomNo = json["room_no"];
-    courseName = json["course_name"];
-    gatePassNo = json["gate_pass_no"];
-    reason = json["reason"];
-    approvedBy = json["approved_by"];
-    issueDate = json["issue_date"];
-    returnTime = json["return_time"];
-    photoPath = json["photo_path"];
+    dynamic read(List<String> keys) {
+      for (final key in keys) {
+        if (json[key] != null) return json[key];
+      }
+      return null;
+    }
+
+    gatePassId = read(["gate_pass_id", "gatePassId"])?.toString();
+    hostelAdmissionId =
+        read(["hostel_admission_id", "hostelAdmissionId"])?.toString();
+    studentId = read(["student_id", "studentId"])?.toString();
+    studentName = read(["student_name", "studentName"])?.toString();
+    roomNo = read(["room_no", "roomNo"])?.toString();
+    courseName = read(["course_name", "courseName"])?.toString();
+    className = read(["class_name", "className"])?.toString();
+    gatePassNo = read(["gate_pass_no", "gatePassNo"])?.toString();
+    reason = read(["reason"])?.toString();
+    approvedBy = read(["approved_by", "approvedBy"])?.toString();
+    issueDate = read(["issue_date", "issueDate"])?.toString();
+    fromDate = read(["from_date", "fromDate"])?.toString();
+    toDate = read(["to_date", "toDate"])?.toString();
+    returnTime = read(["return_time", "returnTime"])?.toString();
+    photoPath = read(["photo_path", "photoPath"])?.toString();
 
     movementExists = json["movement_exists"] ?? false;
     movementId = json["movement_id"]?.toString();
