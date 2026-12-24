@@ -18,7 +18,6 @@ class WardenGatePassCreateView extends StatefulWidget {
 class _WardenGatePassCreateViewState extends State<WardenGatePassCreateView> {
   final GatePassIssueController controller = Get.find();
   final TextEditingController _gatePassNoController = TextEditingController();
-  final TextEditingController _studentController = TextEditingController();
   final TextEditingController _approvedByController = TextEditingController();
   final TextEditingController _otherReasonController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
@@ -41,7 +40,6 @@ class _WardenGatePassCreateViewState extends State<WardenGatePassCreateView> {
   @override
   void dispose() {
     _gatePassNoController.dispose();
-    _studentController.dispose();
     _approvedByController.dispose();
     _otherReasonController.dispose();
     _notesController.dispose();
@@ -63,9 +61,6 @@ class _WardenGatePassCreateViewState extends State<WardenGatePassCreateView> {
     _approvedByController.text = controller.approvedBy.value;
     _otherReasonController.text = controller.otherReason.value;
     _notesController.text = controller.notes.value;
-    final student = controller.selectedStudent.value;
-    _studentController.text =
-        student == null ? "" : controller.studentName(student);
   }
 
   @override
@@ -110,7 +105,10 @@ class _WardenGatePassCreateViewState extends State<WardenGatePassCreateView> {
           }
 
           return LayoutBuilder(
-            builder: (context, constraints) {
+            builder: (context, constraints) => Obx(() {
+              final student = controller.selectedStudent.value;
+              final studentLabel =
+                  student == null ? "" : controller.studentName(student);
               final contentWidth =
                   (constraints.maxWidth - 32).clamp(0.0, 1100.0).toDouble();
               final fieldWidth =
@@ -300,11 +298,11 @@ class _WardenGatePassCreateViewState extends State<WardenGatePassCreateView> {
                                                   ),
                                       ),
                                       child: Text(
-                                        _studentController.text.isEmpty
+                                        studentLabel.isEmpty
                                             ? "Select Student".tr
-                                            : _studentController.text,
+                                            : studentLabel,
                                         style: TextStyle(
-                                          color: _studentController.text.isEmpty
+                                          color: studentLabel.isEmpty
                                               ? Colors.grey.shade600
                                               : Colors.black87,
                                         ),
@@ -519,7 +517,7 @@ class _WardenGatePassCreateViewState extends State<WardenGatePassCreateView> {
                   ),
                 ),
               );
-            },
+            }),
           );
         }),
       ),
@@ -746,9 +744,7 @@ class _WardenGatePassCreateViewState extends State<WardenGatePassCreateView> {
                                     ),
                                     onTap: () {
                                       controller.selectStudent(student);
-                                      _studentController.text =
-                                          controller.studentName(student);
-                                      setState(() {});
+
                                       Navigator.pop(context);
                                     },
                                   );
