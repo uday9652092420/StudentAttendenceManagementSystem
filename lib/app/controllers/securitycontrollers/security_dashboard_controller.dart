@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:my_new_app/app/helpers/flutter_toast.dart';
+import 'package:my_new_app/app/helpers/shared_preferences.dart';
 
 import '../../routes/app_routes.dart';
 import '../../repositories/security/movement_repository.dart';

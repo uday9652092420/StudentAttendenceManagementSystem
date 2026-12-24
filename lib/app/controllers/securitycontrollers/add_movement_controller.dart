@@ -482,13 +482,40 @@ class AddMovementController extends GetxController {
 
       print("PUT RESPONSE => ${response?.data}");
 
-      if (response?.data["success"] == true) {
+      final responseData = response?.data;
+      if (responseData is Map && responseData["success"] == true) {
         successToast("Return Movement Saved".tr);
 
-        await loadGatePassDetails();
-
-        Get.back(result: true);
+        final existingMovement = movement.value;
+        movement.value = MovementDetailsModel(
+          id: existingMovement?.id ?? data.movementId,
+          outConfirmed: existingMovement?.outConfirmed ?? data.outConfirmed,
+          outConfirmedAt:
+              existingMovement?.outConfirmedAt ?? data.outConfirmedAt,
+          outSecurityGuard:
+              existingMovement?.outSecurityGuard ?? data.outSecurityGuard,
+          returnConfirmed: true,
+          returnConfirmedAt: now,
+          returnSecurityGuard: returnSecurityGuardController.text.trim(),
+        );
+        data.returnConfirmed = true;
+        data.returnConfirmedAt = now;
+        data.returnSecurityGuard = returnSecurityGuardController.text.trim();
+        confirmStudentReturned.value = true;
+        returnDateController.text = now;
+        gatePass.refresh();
+        movement.refresh();
+        update();
+        return;
       }
+
+      final message = responseData is Map
+          ? (responseData["message"] ??
+                  responseData["error"] ??
+                  "Return movement could not be saved")
+              .toString()
+          : "Return movement could not be saved";
+      errorToast(message.tr);
     } on DioException catch (e) {
       print("PUT STATUS => ${e.response?.statusCode}");
       print("PUT DATA => ${e.response?.data}");

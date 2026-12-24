@@ -378,6 +378,8 @@ class ApiService {
           endpoint,
           queryParameters: queryParameters,
           options: Options(
+            validateStatus: (status) =>
+                status != null && status >= 200 && status < 400,
             headers: await _mergeHeaders(
               headers,
               requireAuthToken: requireAuthToken,

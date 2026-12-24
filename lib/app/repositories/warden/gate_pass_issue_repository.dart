@@ -67,7 +67,12 @@ class GatePassIssueRepository {
   Future<Response?> getClasses(String courseId) async {
     return await ApiService.get(
       "${EndPoints.masjidAttendanceClassesByCourse}/"
-      "${Uri.encodeComponent(courseId)}",
+      "${Uri.encodeComponent(courseId)}"
+      "?_t=${DateTime.now().millisecondsSinceEpoch}",
+      headers: const {
+        "Cache-Control": "no-cache",
+        "Pragma": "no-cache",
+      },
       rethrowErrors: true,
     );
   }
@@ -87,11 +92,16 @@ class GatePassIssueRepository {
   }) async {
     return await ApiService.get(
       EndPoints.hostelFloorStudents,
+      headers: const {
+        "Cache-Control": "no-cache",
+        "Pragma": "no-cache",
+      },
       queryParameters: {
         "buildingId": buildingId,
         "floorId": floorId,
         "courseId": courseId,
         "classId": classId,
+        "_t": DateTime.now().millisecondsSinceEpoch,
       },
       rethrowErrors: true,
     );
